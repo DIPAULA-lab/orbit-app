@@ -67,12 +67,12 @@ case "${1:-}" in
     backup="${2:-}"
     [ -f "$SRC/server/compasso.py" ] || { say "Não achei server/compasso.py em $SRC."; exit 1; }
     if ! xcode-select -p >/dev/null 2>&1; then
-      say "O Compasso usa o Python que vem nas ferramentas de linha de comando da Apple, e elas ainda não estão neste Mac."
-      say "Vai abrir uma janela da Apple pedindo para instalar: clique em Instalar, espere terminar e rode o instalador do Compasso de novo."
+      say "O Orbit usa o Python que vem nas ferramentas de linha de comando da Apple, e elas ainda não estão neste Mac."
+      say "Vai abrir uma janela da Apple pedindo para instalar: clique em Instalar, espere terminar e rode o instalador do Orbit de novo."
       xcode-select --install >/dev/null 2>&1 || true
       exit 1
     fi
-    "$PY" -c 'import sys; sys.exit(sys.version_info < (3, 9))' || { say "O Compasso precisa do Python 3.9 ou mais novo ($PY). Atualize as ferramentas da Apple em Ajustes do Sistema → Geral → Atualização de Software."; exit 1; }
+    "$PY" -c 'import sys; sys.exit(sys.version_info < (3, 9))' || { say "O Orbit precisa do Python 3.9 ou mais novo ($PY). Atualize as ferramentas da Apple em Ajustes do Sistema → Geral → Atualização de Software."; exit 1; }
     if [ -n "$backup" ] && [ ! -f "$backup" ]; then say "Backup não encontrado: $backup"; exit 1; fi
 
     mkdir -p "$APP" "$DATA" "$LOGS"
@@ -93,7 +93,7 @@ case "${1:-}" in
     launchctl bootstrap "$DOMAIN" "$PLIST"
     wait_up || fail_log
     say ""
-    say "✓ Compasso instalado e rodando em $URL"
+    say "✓ Orbit instalado e rodando em $URL"
     say "  dados:   $DATA/compasso.db (backup automático diário em $DATA/backups)"
     say "  liga sozinho quando você entra no Mac."
     open "$URL"

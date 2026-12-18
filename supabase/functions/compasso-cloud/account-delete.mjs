@@ -109,7 +109,7 @@ async function deleteAuthUser(db, uid) {
 export async function deleteAccount({db, user, confirm, googleAccessToken, fetchImpl, refreshStrava, log}) {
   const uid = user && user.id;
   if (typeof uid !== 'string' || !/^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(uid)) {
-    throw fail(401, 'not_authenticated', 'Entre no Compasso.');
+    throw fail(401, 'not_authenticated', 'Entre no Orbit.');
   }
   if (!confirmationAccepted(confirm, user.email || '')) {
     throw fail(400, 'confirm_required', 'Digite EXCLUIR ou o e-mail da conta para confirmar.');

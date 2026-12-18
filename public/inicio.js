@@ -283,9 +283,9 @@ function splitText(el,chars=false){
   const sr=document.createElement('span');sr.className='sr';sr.textContent=plain;
   el.append(sr,vis);el._units=units;el._vis=vis;return units;
 }
-// o nome "Compasso" continua surgindo letra a letra, como antes
-function typeChars(el,{speed=52,jitter=22}={}){
-  const units=splitText(el,true);let t=0;
+// o nome "Orbit" continua surgindo letra a letra, como antes
+function typeChars(el,{speed=52,jitter=22,delay=0}={}){
+  const units=splitText(el,true);let t=delay;
   units.forEach((u,i)=>{
     u.getAnimations().forEach(a=>a.cancel());
     if(calm()){anim(u,[{opacity:0},{opacity:1}],{duration:T.tap,fill:'backwards'});return}
@@ -408,8 +408,8 @@ stage.addEventListener('pointerdown',e=>{
 });
 
 /* ---------- energia no símbolo: um pequeno relevo percorre o traço de cada órbita ---------- */
-// linhas centrais das três órbitas, medidas no próprio logo.svg (traço com ~3,4 de espessura)
-const ORB=[{cx:53.154,cy:70.819,rx:49.915,ry:16.771,rot:0},{cx:55.274,cy:70.825,rx:49.748,ry:16.812,rot:45.03},{cx:55.295,cy:70.821,rx:49.178,ry:9.725,rot:-45.01}];
+// linhas centrais das três órbitas, medidas no próprio símbolo do Orbit (inicio-simbolo.svg, traço com ~3,7 de espessura)
+const ORB=[{cx:52.254,cy:39.219,rx:50.245,ry:16.721,rot:.05},{cx:54.374,cy:39.225,rx:50.198,ry:16.762,rot:44.98},{cx:54.315,cy:39.201,rx:49.658,ry:9.695,rot:-45.01}];
 const PULSES=[{o:0,d:2600,p:0},{o:0,d:2600,p:.5},{o:1,d:2900,p:.22},{o:2,d:3100,p:.68}];
 // camadas empilhadas formam um inchaço suave, mais largo no centro; a sombra curta dá o volume
 const SWELL=[{w:3.8,len:12},{w:4.3,len:7.5},{w:4.75,len:3.8}];
@@ -446,7 +446,7 @@ function stopEnergy(now){
 }
 
 /* ---------- navegação ---------- */
-const top=$('#top'),cta=$('#cta'),skip=$('#skip'),logo=$('#logo');
+const top=$('#top'),cta=$('#cta'),skip=$('#skip'),logo=$('#logo'),pw=$('#pw');
 const SCR={w:$('#s-w'),a:$('#s-a'),b:$('#s-b'),c:$('#s-c'),d:$('#s-d'),e:$('#s-e'),p:$('#s-p'),f:$('#s-f')};
 function chrome(name){
   top.classList.toggle('on',name!=='w'&&name!=='e');
@@ -455,6 +455,10 @@ function chrome(name){
   cta.classList.toggle('small',name==='w');
   cta.textContent=name==='w'?'Começar agora':'Próximo';
   cta.setAttribute('aria-disabled',String(name==='a'&&!st.sel.size));
+  const pwOn=name==='w'||name==='f';
+  pw.classList.toggle('off',!pwOn);
+  pw.inert=!pwOn;
+  if(!pwOn)pw.open=false;
 }
 let ctaTimer=0;
 function hideCta(){clearTimeout(ctaTimer);cta.getAnimations().forEach(a=>a.cancel());cta.style.visibility='hidden'}
@@ -493,35 +497,70 @@ function fadeLogo(){
 }
 
 /* ---------- Welcome ---------- */
-const wtext=$('#wtext'),word=$('#word');
-const LOGO_TOP='translateY(-266.2px) scale(.578)';
-function logoAt(topState){logo.getAnimations().forEach(a=>a.cancel());logo.style.opacity='';logo.style.transform=topState?LOGO_TOP:'none';logo.classList.add('on')}
+const wtext=$('#wtext'),word=$('#word'),mark=$('#mark');
+/* Posições do Figma (quadro 402 × 874): o símbolo sozinho no centro (149, 398, 104,55 × 78,53); no lockup
+   horizontal ele fica em (68, 399) com 100,37 de largura e o wordmark ao lado; no topo só o símbolo,
+   80 × 60 com o topo em 154. MARK_LOCK leva o símbolo do centro ao lockup; LOGO_TOP leva o lockup ao topo
+   (origem 0 0), deixando o símbolo centralizado com 80 de largura. */
+const MARK_LOCK='translate(-83.091px,-.57px) scale(.96001)';
+const LOGO_TOP='translate(106.802px,-164.06px) scale(.79703)';
+// 0: símbolo no centro · 1: lockup · 2: só o símbolo no topo
+function logoAt(state){
+  logo.getAnimations().forEach(a=>a.cancel());mark.getAnimations().forEach(a=>a.cancel());word.getAnimations().forEach(a=>a.cancel());
+  logo.style.opacity='';logo.style.transform=state===2?LOGO_TOP:'none';mark.style.transform=state?MARK_LOCK:'none';
+  if(state===2)word.style.opacity=0;
+  logo.classList.add('on');
+}
 function setWText(html,top){wtext.getAnimations().forEach(a=>a.cancel());wtext._units=null;wtext.innerHTML=html;wtext.style.top=top+'px'}
-function showWord(type){word._units=null;word.textContent='Compasso';word.style.opacity=1;return type?typeChars(word):(splitText(word,true),0)}
+/* O wordmark é o SVG oficial, cortado em uma fatia por letra (O, r, b, i, t), nos vãos medidos entre elas.
+   As fatias são as unidades do typeChars: a palavra surge letra a letra no mesmo ritmo de antes. */
+const WORD_CUTS=[0,58.35,81.55,121.85,131.9,152.537];
+function wordUnits(){
+  if(word._units)return word._units;
+  word._units=WORD_CUTS.slice(0,-1).map((x0,i)=>{
+    const u=document.createElement('span');u.className='ch';u.style.left=x0+'px';u.style.width=(WORD_CUTS[i+1]-x0)+'px';
+    const img=document.createElement('img');img.src='inicio-wordmark.svg';img.alt='';img.style.left=-x0+'px';
+    u.append(img);word.append(u);return u;
+  });
+  return word._units;
+}
+function showWord(type,delay=0){
+  const units=wordUnits();word.getAnimations().forEach(a=>a.cancel());word.style.opacity=1;
+  if(type)return typeChars(word,{delay});
+  units.forEach(u=>u.getAnimations().forEach(a=>a.cancel()));return 0;
+}
 async function wSeq(id,step,again=false){
   st.wstep=step;if(step<5)hideCta();chrome('w');
   if(step===0){
-    logoAt(false);word.style.opacity=0;setWText('',430);startEnergy();
+    logoAt(0);word.style.opacity=0;setWText('',430);startEnergy();
     await hold(2300);if(alive(id))wSeq(id,1);
   }else if(step===1){
-    logoAt(false);const d=showWord(true);
+    // o símbolo abre espaço para o nome: desliza até o lugar do lockup e as letras surgem ao lado
+    logoAt(0);
+    if(!calm())anim(mark,[{transform:'none'},{transform:MARK_LOCK}],{duration:900,easing:SOFT});
+    mark.style.transform=MARK_LOCK;
+    const d=showWord(true,calm()?0:380);
     await hold(Math.max(1500,d+700));if(alive(id))wSeq(id,2);
   }else if(step===2){
-    if(word.style.opacity!=='1'||!word._units)showWord(false);
+    if(word.style.opacity!=='1'||!word._units){logoAt(1);showWord(false)}
     stopEnergy();
-    if(!calm())anim(logo,[{transform:getComputedStyle(logo).transform},{transform:LOGO_TOP}],{duration:900,easing:SOFT});
-    logo.style.transform=LOGO_TOP;
-    setWText('Entenda sua rotina <br>melhor.',430);
+    // o símbolo sobe para o topo e o nome sai esmaecendo
+    if(!calm()){
+      anim(logo,[{transform:getComputedStyle(logo).transform},{transform:LOGO_TOP}],{duration:900,easing:SOFT});
+      anim(word,[{opacity:1},{opacity:0}],{duration:T.state,easing:EZ.exit});
+    }
+    logo.style.transform=LOGO_TOP;word.style.opacity=0;
+    setWText('Entenda sua rotina <br><span class="w-blue">melhor</span>.',430);
     const d=typeIn(wtext,{delay:calm()?0:650,pace:1.1});
     await hold(d+1300);if(alive(id))wSeq(id,3);
   }else if(step===3){
-    logoAt(true);if(!word._units)showWord(false);
+    logoAt(2);
     await swapOut(wtext);if(!alive(id))return;
     setWText('Controle <span class="w-blue">tarefas</span>, <br><span class="w-red">compromissos</span>, <span class="w-yellow">hábitos</span> <br>&amp; <span class="w-green">fitness</span>.',415);
     const d=typeIn(wtext);
     await hold(d+1700);if(alive(id))wSeq(id,5);
   }else if(step===5){
-    logoAt(true);if(!word._units)showWord(false);
+    logoAt(2);
     if(wtext.textContent.trim())await swapOut(wtext);if(!alive(id))return;
     setWText('Pronto para começar?',427);
     const d=again?(splitText(wtext),0):typeIn(wtext);
@@ -920,11 +959,11 @@ function chipState(w){
 function makeRing(){
   const lift=VIEW.cut*.31,ex=(VIEW.w-402)/2;            // a camada dos ícones sobe junto com o conteúdo
   const L=-ex,Rr=402+ex,visBottom=874-VIEW.cut+lift;    // bordas da tela, no plano dos ícones
-  // o cartão (51–351 × 350–631) sobe mais um quarto do que falta de altura, para ficar centrado entre o título e o fim da tela
-  const cx=201,cy=490.5-VIEW.cut*.25,card={l:51,r:351},ay=168,rc=24,RAMP=110;
+  // o cartão (Figma: 53,7–348,3 × 371–652) sobe mais um quarto do que falta de altura, para ficar centrado entre o título e o fim da tela
+  const cx=201,cy=511.5-VIEW.cut*.25,card={l:53.7,r:348.3},ay=168,rc=24,RAMP=110;
   const room=Math.min(card.l-L,Rr-card.r),K=clamp((room-8)/41,.6,1); // um só tamanho; 1 em todo iPhone
   const ax=Math.min(cx-(L+card.l)/2,(card.r+Rr)/2-cx,196);
-  const dTop=clamp(cy-ay-14-154,0,172),dBot=clamp(visBottom-24-(cy+ay),0,165); // quanto sobe acima / desce abaixo do cartão
+  const dTop=clamp(cy-ay-14-176,0,172),dBot=clamp(visBottom-24-(cy+ay),0,165); // quanto sobe acima / desce abaixo do cartão
   const hx=ax-rc,hy=ay-rc,arc=Math.PI*rc/2,q=Math.PI/2;
   // nas faixas de cima e de baixo o ícone ganha liberdade aos poucos (b vai de 0 a 1 longe das quinas)
   const ramp=(u,len)=>{const a=clamp(Math.min(u,len-u)/RAMP,0,1);return a*a*(3-2*a)};
@@ -1002,8 +1041,8 @@ function enterStd(scr,cont=false){
   return d;
 }
 const ENTER={
-  w:(id,dir)=>{if(dir<0){st.wstep=5;wtext.innerHTML='';stopEnergy(true);logoAt(true);showWord(false);if(!calm())anim(logo,[{opacity:0},{opacity:1}],{duration:T.state});wSeq(id,5,true)}else wSeq(id,st.wstep||0)},
-  a:()=>{renderAreas();const d=enterStd(SCR.a),els=[...$$('#areas .acard'),$('#outra-l'),$('#outra')];els.forEach((c,i)=>riseIn(c,(calm()?0:d+300)+i*60));revealCta(d+300+els.length*60+450)},
+  w:(id,dir)=>{if(dir<0){st.wstep=5;wtext.innerHTML='';stopEnergy(true);logoAt(2);if(!calm())anim(logo,[{opacity:0},{opacity:1}],{duration:T.state});wSeq(id,5,true)}else wSeq(id,st.wstep||0)},
+  a:()=>{renderAreas();const d=enterStd(SCR.a),els=[...$$('#areas .arow'),$('#outra-l'),$('#outra')];els.forEach((c,i)=>riseIn(c,(calm()?0:d+300)+i*60));revealCta(d+300+els.length*60+450)},
   b:id=>enterB(id),
   c:(id,dir,cont)=>{renderC();const d=enterStd(SCR.c,cont),secs=$$('#c-list .sec');secs.forEach((s,i)=>riseIn(s,(calm()?0:d+300)+i*90));revealCta(d+300+secs.length*90+450)},
   d:()=>{renderD();const d=enterStd(SCR.d),secs=$$('#d-list .sec');secs.forEach((s,i)=>riseIn(s,(calm()?0:d+300)+i*90));revealCta(d+300+secs.length*90+450)},
@@ -1015,7 +1054,7 @@ const ENTER={
 /* ---------- botões ---------- */
 cta.addEventListener('click',()=>{
   if(cta.getAttribute('aria-disabled')==='true'){
-    if(!calm())$$('#areas .acard').forEach((c,i)=>anim(c,[{transform:'translateX(0)'},{transform:'translateX(-5px)'},{transform:'translateX(4px)'},{transform:'translateX(0)'}],{duration:360,delay:i*30,easing:EZ.standard}));
+    if(!calm())$$('#areas .arow').forEach((c,i)=>anim(c,[{transform:'translateX(0)'},{transform:'translateX(-5px)'},{transform:'translateX(4px)'},{transform:'translateX(0)'}],{duration:360,delay:i*30,easing:EZ.standard}));
     return;
   }
   const c=st.cur;
@@ -1077,7 +1116,7 @@ $('#account').addEventListener('submit',async e=>{
     busy=true;paint();
     const r=await request({type:'compasso-inicio:verificar',email:st.sent,code});
     busy=false;
-    if(r.ok){store(PEND,null);if(!APP)say('Prévia: código aceito.<br>No app, o Compasso abriria aqui.')}
+    if(r.ok){store(PEND,null);if(!APP)say('Prévia: código aceito.<br>No app, o Orbit abriria aqui.')}
     else{say(esc(r.message||'Não foi possível entrar.').replace(/\n/g,'<br>'));shake(inp)}
     paint();return;
   }
@@ -1092,8 +1131,23 @@ $('#account').addEventListener('submit',async e=>{
   if(r.ok){store(PEND,JSON.stringify({email:v,at:Date.now()}));cooldown();codeStep(v);$('#code').focus()}
   else{paint();say(esc(r.message||'Não foi possível enviar o código.').replace(/\n/g,'<br>'))}
 });
-['#mail','#code'].forEach(s=>$(s).addEventListener('input',e=>e.target.removeAttribute('aria-invalid')));
+['#mail','#code','#pw-mail','#pw-pass'].forEach(s=>$(s).addEventListener('input',e=>e.target.removeAttribute('aria-invalid')));
 $('#again').addEventListener('click',mailStep);
+$('#pw').addEventListener('toggle',()=>{if(pw.open)$('#pw-mail').focus()});
+$('#pw-f').addEventListener('submit',async e=>{
+  e.preventDefault();
+  const go=$('#pw-go'),note=t=>{$('#pw-m').textContent=t};
+  if(go.disabled)return;
+  const email=$('#pw-mail').value.trim().slice(0,254),password=$('#pw-pass').value;
+  if(!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)){shake($('#pw-mail'));return note('Informe um e-mail válido.')}
+  if(!password||password.length>1024){shake($('#pw-pass'));return note('Informe a senha.')}
+  $('#pw-mail').removeAttribute('aria-invalid');$('#pw-pass').removeAttribute('aria-invalid');
+  go.disabled=true;go.textContent='Entrando…';note('');
+  const r=await request({type:'compasso-inicio:senha',email,password});
+  if(r.ok){if(!APP){go.disabled=false;go.textContent='Entrar';note('Prévia: senha aceita. No app, o Orbit abriria aqui.')}return}
+  go.disabled=false;go.textContent='Entrar';$('#pw-pass').value='';
+  note(r.message||'Não foi possível entrar.');shake($('#pw-pass'));
+});
 // Ao ir ao app de e-mail o celular pode recarregar a página: voltar direto ao campo do código.
 try{const p=JSON.parse(localStorage.getItem(PEND)||'null');
   if(p&&p.email&&Date.now()-p.at<3600000){$('#mail').value=p.email;codeStep(p.email)}}catch{}
@@ -1208,8 +1262,8 @@ if(!APP&&Q.has('demo')||(startAt&&!/^w|^a$/.test(startAt)))demo();
 if(startAt&&Q.has('ref')){const r=$('#refimg');r.src='ref/'+(REF[startAt]||'')+'.png';r.classList.add('on')}
 if(!startAt)go(APP&&Q.get('etapa')==='conta'?'f':'w');
 else if(/^w\d$/.test(startAt)){st.cur='w';SCR.w.classList.add('on');const id=++run;
-  if(+startAt[1]>=2){logoAt(true);showWord(false)}
-  if(startAt==='w2'&&STILL){chrome('w');setWText('Entenda sua rotina <br>melhor.',430)}
+  if(+startAt[1]>=2)logoAt(2);
+  if(startAt==='w2'&&STILL){chrome('w');setWText('Entenda sua rotina <br><span class="w-blue">melhor</span>.',430)}
   else wSeq(id,+startAt[1]);}
 else if(startAt==='a1'){st.sel=new Set(['saude','vida']);go('a')}
 else if(startAt==='d6'){go('d');setTimeout(()=>openPop($$('#d-list .hp').find(p=>p.textContent==='Leitura 20 minutos')),STILL?50:1600)}

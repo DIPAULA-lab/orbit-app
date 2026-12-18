@@ -2,11 +2,9 @@
    Não muda a posição do toast nem o contraste de --bad. */
 
 .hc-title{display:flex;align-items:center;gap:12px}
-.sheet>h2.hc-title{padding-right:52px}
+.sheet>h2.hc-title{padding-right:52px;font-size:22px}
 .hc-lead{margin:0;font-size:17px;line-height:1.4;color:var(--ink)}
 .hc-note{margin:0;font-size:13px;line-height:1.4;color:var(--ink-3)}
-.hc-missing{margin:0;font-size:15px;line-height:1.4;color:var(--ink)}
-.hc-provisional{margin:0}
 .hc-policy{display:inline-flex;align-items:center;align-self:flex-start;min-height:var(--touch-min);font-size:15px;color:var(--ink);text-decoration:underline;text-underline-offset:3px}
 .hc-facts{list-style:none;margin:0}
 .hc-facts li{display:flex;gap:12px;align-items:flex-start;font-size:15px;line-height:1.4;color:var(--ink)}
@@ -18,7 +16,7 @@
 .hc-mark-apple{display:block;width:32px;height:32px;object-fit:contain}
 .hc-title .hc-mark-apple{width:44px;height:44px}
 .hc-mark-connect{position:relative;display:block;width:44px;height:44px}
-.hc-title .hc-mark-connect{width:57px;height:57px}
+.hc-title .hc-mark-connect{width:44px;height:44px}
 .hc-logo{position:absolute;inset:0;display:block;width:100%;height:100%;max-width:none;object-fit:contain;background:none;border:0;box-shadow:none;border-radius:0}
 .hc-logo-white{display:none}
 :root[data-theme="dark"] .hc-logo-color{display:none}

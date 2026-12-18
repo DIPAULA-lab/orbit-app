@@ -67,13 +67,13 @@ function Write-Launcher([string]$pyw) {
   $q = '""'
   $cmd = $q + $pyw + $q + ' ' + $q + (Join-Path $App 'server\compasso.py') + $q +
          ' --port ' + $Port + ' --data ' + $q + $Data + $q + ' --log ' + $q + $LogFile + $q
-  $vbs = "' Liga o servidor do Compasso, sem janela. Criado pelo instalador do Compasso.`r`n" +
+  $vbs = "' Liga o servidor do Orbit, sem janela. Criado pelo instalador do Orbit.`r`n" +
          'CreateObject("WScript.Shell").Run "' + $cmd + '", 0, False' + "`r`n"
   Set-Content -Path $Launcher -Value $vbs -Encoding Unicode
 }
 
 function Start-Compasso {
-  if (-not (Test-Path $Launcher)) { Say 'O Compasso não está instalado. Rode o instalador primeiro.'; exit 1 }
+  if (-not (Test-Path $Launcher)) { Say 'O Orbit não está instalado. Rode o instalador primeiro.'; exit 1 }
   Start-Process -FilePath 'wscript.exe' -ArgumentList ('"' + $Launcher + '"')
   if (Wait-Up) { Say "Rodando em $Url" } else { Show-LogTail; exit 1 }
 }
@@ -87,7 +87,7 @@ switch ($Comando) {
   'instalar' {
     $exe = Get-PyExe
     if (-not $exe) {
-      Say 'O Compasso precisa do Python 3.9 ou mais novo, e ele não foi encontrado neste computador.'
+      Say 'O Orbit precisa do Python 3.9 ou mais novo, e ele não foi encontrado neste computador.'
       Say 'Instale pelo site que vai abrir agora (marque "Add python.exe to PATH" na primeira tela) e rode o instalador de novo.'
       Say 'Ou, no PowerShell:  winget install Python.Python.3.12'
       Start-Process 'https://www.python.org/downloads/windows/'
@@ -111,7 +111,7 @@ switch ($Comando) {
     Start-Process -FilePath 'wscript.exe' -ArgumentList ('"' + $Launcher + '"')
     if (Wait-Up) {
       Say ''
-      Say "Compasso instalado e rodando em $Url"
+      Say "Orbit instalado e rodando em $Url"
       Say "  dados: $Data\compasso.db (backup automático diário em $Data\backups)"
       Say '  liga sozinho quando você entra no Windows.'
       Start-Process $Url
@@ -121,7 +121,7 @@ switch ($Comando) {
     Stop-Compasso
     if (Test-Path $Launcher) { Remove-Item -Force $Launcher }
     if (Test-Path $App) { Remove-Item -Recurse -Force $App }
-    Say "Compasso removido. Seus dados continuam em $Data (apague a pasta à mão se quiser)."
+    Say "Orbit removido. Seus dados continuam em $Data (apague a pasta à mão se quiser)."
   }
   'status' {
     if (Test-Up) { Say "rodando em $Url" } else { Say 'parado' }

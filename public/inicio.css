@@ -6,7 +6,7 @@
 @font-face{font-family:"Compasso Sans Fallback";font-weight:450 599;src:local("Roboto Medium"),local("Roboto-Medium"),local("Roboto");size-adjust:104.2%;ascent-override:91.4%;descent-override:20.4%;line-gap-override:0%}
 @font-face{font-family:"Compasso Sans Fallback";font-weight:600 900;src:local("Roboto Bold"),local("Roboto-Bold"),local("Roboto");size-adjust:106.3%;ascent-override:89.6%;descent-override:20%;line-gap-override:0%}
 :root{
-  --ink:#000;--gray:#949494;--line:#e6e6e6;--bg:#fff;
+  --ink:#000;--gray:#949494;--sub:#757575;--line:#e6e6e6;--bg:#fff;
   /* superfícies e botões (o escuro troca no fim do arquivo) */
   --card:#fff;--btn:#000;--btn-fg:#fff;--on-a:#fff;
   --shadow-sel:0 0 0 .5px rgba(0,0,0,.04),0 1.5px 4px rgba(0,0,0,.1);
@@ -113,9 +113,9 @@ button{cursor:pointer;touch-action:manipulation}
 /* Telas */
 .scr{position:absolute;inset:0;visibility:hidden;pointer-events:none}
 .scr.on{visibility:visible;pointer-events:auto}
-.ttl{position:absolute;left:0;right:0;text-align:center;font-weight:400;font-size:20px;line-height:27.5px;white-space:nowrap}
-.ttl-f{font-size:20px;line-height:24px}
-.sub{position:absolute;left:0;right:0;text-align:center;font-size:12px;line-height:15px;color:var(--gray);white-space:nowrap}
+/* Títulos e subtítulos do Figma: Helvetica Neue 16 (H3) e 12 em #757575 */
+.ttl{position:absolute;left:0;right:0;text-align:center;font-weight:400;font-size:16px;line-height:19px;white-space:nowrap}
+.sub{position:absolute;left:0;right:0;text-align:center;font-size:12px;line-height:15px;color:var(--sub);white-space:nowrap}
 .ch{display:inline-block;will-change:transform,opacity}
 .wd{display:inline-block;white-space:nowrap}
 /* pontinho de quem está digitando: na cor do texto, respira enquanto as palavras chegam */
@@ -126,22 +126,26 @@ button{cursor:pointer;touch-action:manipulation}
 /* Barra superior e botão principal */
 .top{position:absolute;left:20px;right:20px;top:25px;height:16px;display:flex;justify-content:space-between;align-items:center;z-index:5;visibility:hidden}
 .top.on{visibility:visible}
-.top button{color:var(--gray);font-size:15px;line-height:16px;display:flex;align-items:center;gap:6px;padding:12px;margin:-12px}
+.top button{color:var(--gray);font-size:13px;line-height:16px;display:flex;align-items:center;gap:6px;padding:12px;margin:-12px}
 .chev{width:7px;height:13px;display:inline-block;background:currentColor;-webkit-mask:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='8 5 8 14'%3E%3Cpath d='m15 18-6-6 6-6' fill='none' stroke='%23000' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E") center/contain no-repeat;mask:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='8 5 8 14'%3E%3Cpath d='m15 18-6-6 6-6' fill='none' stroke='%23000' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E") center/contain no-repeat}
 .skip.off{visibility:hidden}
 .back{translate:4px 0}
-.cta{position:absolute;left:35px;top:754px;width:332px;height:41px;border-radius:20.5px;background:var(--btn);color:var(--btn-fg);font-family:var(--f);font-weight:500;font-size:18px;letter-spacing:.1px;box-shadow:var(--shadow-btn);z-index:5;visibility:hidden;display:flex;align-items:center;justify-content:center}
+.cta{position:absolute;left:35px;top:754px;width:332px;height:41px;border-radius:20.5px;background:var(--btn);color:var(--btn-fg);font-family:var(--f);font-weight:400;font-size:16px;box-shadow:var(--shadow-btn);z-index:5;visibility:hidden;display:flex;align-items:center;justify-content:center}
 .cta.on{visibility:visible}
 .cta.small{font-size:16px}
 .cta[aria-disabled="true"]{opacity:.28;cursor:default}
 
 /* Welcome */
-.logo{position:absolute;inset:0;transform-origin:201px 466px;visibility:hidden;pointer-events:none}
+/* Símbolo do Orbit no centro (Figma: 149, 398, 104,55 × 78,53); o wordmark fica no lugar do lockup horizontal
+   (símbolo em 68, 399 e wordmark em 181,01, 405,2). As posições intermediárias estão em inicio.js. */
+.logo{position:absolute;inset:0;transform-origin:0 0;visibility:hidden;pointer-events:none}
 .logo.on{visibility:visible}
-.mark{position:absolute;left:132.5px;top:386px;width:134px;height:101px}
+.mark{position:absolute;left:149px;top:398px;width:104.554px;height:78.531px;transform-origin:50% 50%}
 .mark img,.mark svg{position:absolute;inset:0;width:100%;height:100%;display:block}
 .energy{overflow:visible;color:var(--ink)}
-.word{position:absolute;left:0;right:0;top:501px;text-align:center;font-family:var(--f);font-weight:700;font-size:34px;line-height:45px;letter-spacing:-.025em;white-space:nowrap}
+.word{position:absolute;left:181.014px;top:405.199px;width:152.537px;height:60.951px;font-size:34px}
+.word .ch{position:absolute;top:0;height:100%;overflow:hidden}
+.word img{position:absolute;top:0;width:152.537px;height:60.951px;max-width:none;display:block}
 .wtext{position:absolute;left:0;right:0;text-align:center;font-size:20px;line-height:25px;white-space:nowrap}
 .w-blue{color:var(--area-azul-base)}.w-red{color:var(--area-carmesim-base)}.w-yellow{color:var(--area-ambar-base)}.w-green{color:var(--area-verde-base)}
 
@@ -150,22 +154,22 @@ button{cursor:pointer;touch-action:manipulation}
 .scroll::-webkit-scrollbar{display:none}
 #a-scroll{padding:11px 0 24px}
 .areas{display:flex;flex-direction:column;gap:17px;width:224px;margin:0 auto}
-.acard{position:relative;display:flex;align-items:center;width:224px;height:41px;border-radius:20.5px;background:var(--card);box-shadow:var(--shadow-card);color:var(--ink);font-size:15px;line-height:18px;transition:background-color var(--t,300ms) cubic-bezier(.2,.8,.2,1),color var(--t,300ms) cubic-bezier(.2,.8,.2,1),box-shadow var(--t,300ms) cubic-bezier(.2,.8,.2,1)}
+.acard{position:relative;display:flex;align-items:center;width:224px;height:41px;border-radius:20.5px;background:var(--card);box-shadow:var(--shadow-card);color:var(--ink);font-size:14px;line-height:18px;transition:background-color var(--t,300ms) cubic-bezier(.2,.8,.2,1),color var(--t,300ms) cubic-bezier(.2,.8,.2,1),box-shadow var(--t,300ms) cubic-bezier(.2,.8,.2,1)}
 .acard .lbl{position:absolute;left:27px;right:0;text-align:center;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;padding:0 8px}
 .ipill{position:absolute;left:7.5px;top:6.5px;width:41px;height:28px;border-radius:14px;display:grid;place-items:center;transition:background-color var(--t,300ms) cubic-bezier(.2,.8,.2,1)}
 .ipill svg{width:16px;height:16px;display:block}
 .acard.sel{background:var(--pill);color:var(--ink-a);box-shadow:var(--shadow-sel)}
 .acard.sel .ipill{background:transparent!important}
-.outra-l{width:224px;margin:25px auto 6px;font-size:13px;line-height:13px;color:var(--gray)}
+.outra-l{width:224px;margin:25px auto 6px;font-size:12px;line-height:13px;color:var(--gray)}
 .outra{margin:0 auto}
 .outra .plus{background:var(--btn);color:var(--btn-fg)}
 .outra .plus::before,.outra .plus::after{content:"";position:absolute;left:50%;top:50%;width:16px;height:1.6px;border-radius:1px;background:var(--btn-fg);transform:translate(-50%,-50%)}
 .outra .plus::after{transform:translate(-50%,-50%) rotate(90deg)}
-.outra input{position:absolute;left:48px;right:20px;height:100%;text-align:center;font-size:16px;color:var(--ink);padding-left:0}
+.outra input{position:absolute;left:48px;right:20px;height:100%;text-align:center;font-size:14px;color:var(--ink);padding-left:0}
 .outra input::placeholder{color:var(--gray);opacity:1}
 
 /* Consistência: hábitos no centro e áreas em órbita */
-.hab{position:absolute;left:0;right:0;top:436px;text-align:center;font-size:21px;line-height:25px;white-space:nowrap}
+.hab{position:absolute;left:0;right:0;top:438px;text-align:center;font-size:16px;line-height:19px;white-space:nowrap}
 .orbit{position:absolute;left:200.5px;top:448.5px;width:0;height:0}
 .arm{position:absolute;left:0;top:0;width:0;height:0;will-change:transform,opacity}
 .chip{position:absolute;left:-20.5px;top:-14px;width:41px;height:28px;border-radius:14px;display:grid;place-items:center;background:var(--bg-c);color:var(--ink-c)}
@@ -252,9 +256,9 @@ button{cursor:pointer;touch-action:manipulation}
 .sub.src i{font-style:italic}
 
 /* Perfeito */
-.perfect{position:absolute;left:0;right:0;top:290px;text-align:center}
-.ttl-e{font-size:20px;line-height:24px;white-space:nowrap}
-#e2{margin-top:30px}
+.perfect{position:absolute;left:0;right:0;top:308px;text-align:center}
+.ttl-e{font-size:16px;line-height:19px;white-space:nowrap}
+#e2{margin-top:19px}
 #e2 b{font-weight:700}
 .chips{position:absolute;inset:0;pointer-events:none;z-index:1}
 /* na conta, título e cartão ficam por cima dos ícones que flutuam */
@@ -272,18 +276,30 @@ button{cursor:pointer;touch-action:manipulation}
 .wide{--amp:1.9}
 
 /* Conta */
-.account{position:absolute;left:51px;top:350px;width:300px;translate:0 calc(var(--cut,0)*-.25px);height:281px;border-radius:14px;background:var(--card);box-shadow:var(--shadow-box)}
-.acc-logo{position:absolute;left:0;right:0;top:15px;height:70px}
-.acc-logo img{position:absolute;left:125.8px;top:15.7px;width:48.4px;height:36.5px}
-.acc-logo span{position:absolute;left:0;right:-2px;top:53px;text-align:center;font-family:var(--f);font-weight:700;font-size:13px;line-height:16px;letter-spacing:-.025em}
-.acc-sub{position:absolute;left:0;right:0;top:108px;text-align:center;font-size:13.5px;line-height:15px;color:var(--gray)}
+/* Cartão da conta (Figma 194:1305): 294,63 × 281 em (53,68, 371); medidas internas relativas ao cartão */
+.account{position:absolute;left:53.68px;top:371px;width:294.63px;translate:0 calc(var(--cut,0)*-.25px);height:281px;border-radius:14px;background:var(--card);box-shadow:var(--shadow-box)}
+.acc-logo{position:absolute;left:0;right:0;top:0;height:90px}
+.acc-logo img{position:absolute;left:82.32px;top:44px;width:130px;height:36.908px;display:block}
+.acc-sub{position:absolute;left:0;right:0;top:108px;text-align:center;font-size:12px;line-height:14px;color:var(--gray)}
 .acc-sub b{color:var(--ink);font-weight:500}
-.acc-l{position:absolute;left:27.5px;top:158px;font-family:var(--f);font-weight:500;font-size:13px;line-height:16px}
-.acc-in{position:absolute;left:20.5px;top:178px;width:260px;height:24px;border-radius:12px;background:var(--card);box-shadow:var(--shadow-in);padding:0 12px;font-size:13px;color:var(--ink);user-select:text;-webkit-user-select:text}
+.acc-l{position:absolute;left:32.32px;top:160px;font-family:var(--f);font-weight:400;font-size:12px;line-height:15px}
+.acc-in{position:absolute;left:26.51px;top:179px;width:243.19px;height:23px;border-radius:11.5px;background:var(--card);box-shadow:var(--shadow-in);padding:0 12px;font-size:13px;color:var(--ink);user-select:text;-webkit-user-select:text}
 .acc-in[aria-invalid="true"]{box-shadow:0 0 0 1px #d6003d,0 1px 3px rgba(0,0,0,.1)}
-.acc-btn{position:absolute;left:32.5px;top:231px;width:240px;height:30px;border-radius:15px;background:var(--btn);color:var(--btn-fg);font-family:var(--f);font-weight:500;font-size:13px;box-shadow:var(--shadow-btn)}
+.acc-btn{position:absolute;left:37.73px;top:231px;width:224.48px;height:29.64px;border-radius:14.82px;background:var(--btn);color:var(--btn-fg);font-family:var(--f);font-weight:400;font-size:12px;box-shadow:var(--shadow-btn)}
 .again{position:absolute;left:0;right:0;top:700px;margin:auto;width:max-content;color:var(--gray);font-size:13px;padding:10px;opacity:0;pointer-events:none}
 .again.on{opacity:1;pointer-events:auto;transition:opacity 240ms}
+/* Entrar com senha: o mesmo texto dos atalhos (13px, --gray) e os campos do cartão da conta, sem o posicionamento absoluto do Figma. */
+.pw{position:absolute;top:18px;right:12px;z-index:8;width:max-content;max-width:calc(100% - 24px);color:var(--gray);font-size:13px;line-height:16px;text-align:right}
+.pw.off{visibility:hidden;pointer-events:none}
+.pw summary{font-weight:400;cursor:pointer;padding:12px}
+.pw:not([open]) > form{display:none}
+.pw[open]{width:min(260px,calc(100% - 24px))}
+.pw[open] form{display:flex;flex-direction:column;align-items:stretch;gap:8px;margin-top:2px;padding:16px;text-align:left;color:var(--ink);border-radius:14px;background:var(--card);box-shadow:var(--shadow-box)}
+.pw .acc-l,.pw .acc-in,.pw .acc-btn{position:static;left:auto;top:auto;right:auto;margin:0}
+.pw .acc-in,.pw .acc-btn{width:100%;display:block}
+.pw-m{margin:0;font-size:12px;line-height:14px;color:var(--gray);text-align:left;white-space:pre-line}
+.pw-m:empty{display:none}
+.pw .acc-btn:disabled{opacity:.5}
 
 /* Comparação com o Figma (?ref=1) */
 .refimg{position:absolute;left:0;top:0;width:402px;height:874px;opacity:.45;pointer-events:none;z-index:50;display:none;mix-blend-mode:multiply}
@@ -303,17 +319,17 @@ button{cursor:pointer;touch-action:manipulation}
 /* Trilha no escuro (Ajustes › Aparência ou o sistema): fundo preto, cartões e campos #121212 com borda fina
    no lugar da sombra, botões pretos invertidos e a marca em branco. Áreas usam ink e pill escuros. */
 @media (prefers-color-scheme: dark){:root:not([data-theme="light"]){color-scheme:dark;
-  --ink:#FFFFFF;--gray:#8E8E93;--line:#303030;--bg:#000000;
+  --ink:#FFFFFF;--gray:#8E8E93;--sub:#8E8E93;--line:#303030;--bg:#000000;
   --card:#121212;--btn:#FFFFFF;--btn-fg:#000000;--on-a:#000000;
   --shadow-card:0 0 0 1px rgba(255,255,255,.08);--shadow-sel:none;--shadow-pop:0 0 0 1px rgba(255,255,255,.08);--shadow-ctl:0 0 0 1px rgba(255,255,255,.08);
   --shadow-box:0 0 0 1px rgba(255,255,255,.08);--shadow-in:0 0 0 1px rgba(255,255,255,.08);--shadow-btn:none;--focus-ring:rgba(255,255,255,.32);--surface:#121212;--fill:#262626;--ink-3:#8E8E93;--shadow:0 0 0 1px rgba(255,255,255,.08),0 18px 44px -12px rgba(0,0,0,.85);}
-  :root:not([data-theme="light"]) .mark img,:root:not([data-theme="light"]) .acc-logo img{filter:invert(1)}}
+  :root:not([data-theme="light"]) .mark img,:root:not([data-theme="light"]) .word img,:root:not([data-theme="light"]) .acc-logo img{filter:invert(1)}}
 :root[data-theme="dark"]{color-scheme:dark;
-  --ink:#FFFFFF;--gray:#8E8E93;--line:#303030;--bg:#000000;
+  --ink:#FFFFFF;--gray:#8E8E93;--sub:#8E8E93;--line:#303030;--bg:#000000;
   --card:#121212;--btn:#FFFFFF;--btn-fg:#000000;--on-a:#000000;
   --shadow-card:0 0 0 1px rgba(255,255,255,.08);--shadow-sel:none;--shadow-pop:0 0 0 1px rgba(255,255,255,.08);--shadow-ctl:0 0 0 1px rgba(255,255,255,.08);
   --shadow-box:0 0 0 1px rgba(255,255,255,.08);--shadow-in:0 0 0 1px rgba(255,255,255,.08);--shadow-btn:none;--focus-ring:rgba(255,255,255,.32);--surface:#121212;--fill:#262626;--ink-3:#8E8E93;--shadow:0 0 0 1px rgba(255,255,255,.08),0 18px 44px -12px rgba(0,0,0,.85);}
-:root[data-theme="dark"] .mark img,:root[data-theme="dark"] .acc-logo img{filter:invert(1)}
+:root[data-theme="dark"] .mark img,:root[data-theme="dark"] .word img,:root[data-theme="dark"] .acc-logo img{filter:invert(1)}
 
 /* ---------- cartão de área com lápis (dentro do quadro: px do quadro 402×874) ---------- */
 .arow{position:relative;width:224px}

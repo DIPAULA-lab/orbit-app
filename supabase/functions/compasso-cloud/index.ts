@@ -17,7 +17,7 @@ async function body(req:Request) {
 }
 async function sessionUser(req:Request,db:any) {
   const token=(req.headers.get('Authorization')||'').replace(/^Bearer\s+/i,'');
-  if(!token)throw problem(401,'not_authenticated','Entre no Compasso.');
+  if(!token)throw problem(401,'not_authenticated','Entre no Orbit.');
   const {data,error}=await db.auth.getUser(token);
   if(error||!data.user)throw problem(401,'not_authenticated','Sua sessão expirou. Entre novamente.');
   return data.user;
@@ -25,7 +25,7 @@ async function sessionUser(req:Request,db:any) {
 async function user(req:Request,db:any) {
   const account=await sessionUser(req,db);
   const member=check(await db.from('app_members').select('user_id').eq('user_id',account.id).maybeSingle());
-  if(!member)throw problem(403,'not_granted','Esta conta ainda não tem acesso ao Compasso.');
+  if(!member)throw problem(403,'not_granted','Esta conta ainda não tem acesso ao Orbit.');
   return account;
 }
 async function jobAuthorized(req:Request,db:any) {
@@ -269,7 +269,7 @@ Deno.serve(async req=>{
     if(path==='/strava/callback'&&req.method==='GET') {
       const state=url.searchParams.get('state')||'',stateHash=await hash(state);
       const rows=check(await db.from('compasso_oauth_states').delete().eq('hash',stateHash).gt('expires_at',new Date().toISOString()).select('*'));
-      if(!rows.length)throw problem(400,'needs_reauth','Esta autorização expirou. Abra os Ajustes do Compasso e tente novamente.');
+      if(!rows.length)throw problem(400,'needs_reauth','Esta autorização expirou. Abra os Ajustes do Orbit e tente novamente.');
       const row=rows[0],target=new URL(row.return_url),scope=url.searchParams.get('scope')||'';
       if(!origins.includes(target.origin))throw problem(403,'not_granted','Destino inválido.');
       if(url.searchParams.has('error')||!scope.split(',').includes('activity:read_all')) {
@@ -347,7 +347,7 @@ Deno.serve(async req=>{
       const key=`test:${Math.floor(Date.now()/30000)}`;
       const claimed=await db.from('compasso_push_deliveries').insert({device_id:device.id,event_key:key,expires_at:new Date(Date.now()+300000).toISOString()});
       if(claimed.error?.code==='23505')throw problem(429,'rate_limited','Aguarde 30 segundos para enviar outro aviso de teste.');check(claimed);
-      await deliver(db,device,{title:'Compasso',body:'As notificações estão prontas neste aparelho.',url:'/#hoje',key:`test:${crypto.randomUUID()}`,expiresAt:Date.now()+300000},await vapid(db));return json({sent:true});
+      await deliver(db,device,{title:'Orbit',body:'As notificações estão prontas neste aparelho.',url:'/#hoje',key:`test:${crypto.randomUUID()}`,expiresAt:Date.now()+300000},await vapid(db));return json({sent:true});
     }
     throw problem(404,'not_found','Recurso não encontrado.');
   } catch(e:any) {

@@ -1,4 +1,4 @@
-<!doctype html><html lang="pt-BR"><head><meta charset=utf8><title>Compasso</title><script>/* tema escolhido em Ajustes (padrão: claro) */try{var t=localStorage.getItem("compasso:theme")||"light";if(t!=="auto")document.documentElement.dataset.theme=t}catch(e){document.documentElement.dataset.theme="light"}</script><meta name="theme-color" content="#FFFFFF" media="(prefers-color-scheme: light)"><meta name="theme-color" content="#000000" media="(prefers-color-scheme: dark)"><link rel="manifest" href="manifest.webmanifest"><link rel="icon" href="icon.svg" type="image/svg+xml"><link rel="icon" href="favicon-32.png" sizes="32x32" type="image/png"><link rel="apple-touch-icon" href="apple-touch-icon.png"><meta name="apple-mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-status-bar-style" content="default"><meta name=viewport content="width=device-width,initial-scale=1,viewport-fit=cover"><style>:root{color-scheme:light;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}html{scroll-padding-top:env(safe-area-inset-top,0px);overflow-anchor:none}body{overflow-anchor:none}body{margin:0;padding:0;font:14px -apple-system,BlinkMacSystemFont,sans-serif;background:#faf9f5;color:#141413}img{max-width:100%}[hidden]:not([hidden=until-found i]){display:none!important}</style></head><body>
+<!doctype html><html lang="pt-BR"><head><meta charset=utf8><title>Orbit</title><script>/* tema escolhido em Ajustes (padrão: claro) */try{var t=localStorage.getItem("compasso:theme")||"light";if(t!=="auto")document.documentElement.dataset.theme=t}catch(e){document.documentElement.dataset.theme="light"}</script><meta name="theme-color" content="#FFFFFF" media="(prefers-color-scheme: light)"><meta name="theme-color" content="#000000" media="(prefers-color-scheme: dark)"><link rel="manifest" href="manifest.webmanifest"><link rel="icon" href="icon.svg" type="image/svg+xml"><link rel="icon" href="favicon-32.png" sizes="32x32" type="image/png"><link rel="apple-touch-icon" href="apple-touch-icon.png"><meta name="apple-mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-status-bar-style" content="default"><meta name="apple-mobile-web-app-title" content="Orbit"><meta name="application-name" content="Orbit"><meta property="og:title" content="Orbit"><meta property="og:site_name" content="Orbit"><meta property="og:description" content="Hábitos, metas, tarefas, agenda e treinos num só lugar."><meta name="twitter:title" content="Orbit"><meta name="twitter:description" content="Hábitos, metas, tarefas, agenda e treinos num só lugar."><meta name=viewport content="width=device-width,initial-scale=1,viewport-fit=cover"><style>:root{color-scheme:light;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}html{scroll-padding-top:env(safe-area-inset-top,0px);overflow-anchor:none}body{overflow-anchor:none}body{margin:0;padding:0;font:14px -apple-system,BlinkMacSystemFont,sans-serif;background:#faf9f5;color:#141413}img{max-width:100%}[hidden]:not([hidden=until-found i]){display:none!important}</style></head><body>
 <style>
 /* Tokens · design 2026 (Figma "compass"): branco, cartões com sombra suave, Helvetica Neue do sistema em tudo, inclusive no logo */
 /* Fallback com as métricas da Helvetica Neue, só com fontes locais (Android não tem Helvetica Neue nem Arial).
@@ -896,7 +896,7 @@ h1{font-size:30px}
 
 <div class="app">
   <nav class="side" aria-label="Seções">
-    <div class="brand"><b>Compasso</b></div>
+    <div class="brand"><b>Orbit</b></div>
     <div class="nav" id="nav"></div>
     <div class="side-foot">
       <div class="conn" id="conn" role="status"></div>
@@ -1085,7 +1085,7 @@ function queue(path,fn){Q[path]=(Q[path]||Promise.resolve()).then(fn).catch(e=>d
 function dbFail(e){
   const c=e&&e.code;
   if(c==='quota_exceeded')toast('Limite de armazenamento atingido. Exclua itens antigos para salvar novos.');
-  else if(c==='server_unavailable'&&window.CompassoLocal&&window.CompassoLocal.server)toast('Servidor do Compasso fora do ar: a alteração não foi salva.');
+  else if(c==='server_unavailable'&&window.CompassoLocal&&window.CompassoLocal.server)toast('Servidor do Orbit fora do ar: a alteração não foi salva.');
   else if(c==='invalid_argument')toast('Não foi possível salvar: esta visualização não tem permissão de escrita.');
   else toast('Falha ao salvar. Tente de novo em instantes.');
 }
@@ -1465,7 +1465,7 @@ function gcalFor(key){
   return out.sort((a,b)=>(a.allDay?'':a.time).localeCompare(b.allDay?'':b.time));
 }
 function calStatus(){
-  if(window.COMPASSO_CONFIG&&window.COMPASSO_CONFIG.googleEnabled===false)return {cls:'',t:'Agenda do Compasso'};
+  if(window.COMPASSO_CONFIG&&window.COMPASSO_CONFIG.googleEnabled===false)return {cls:'',t:'Agenda do Orbit'};
   if(!mcp)return {cls:'',t:'Google Calendar indisponível aqui'};
   const e=G.month.err||G.soon.err;
   if(e&&e.code==='not_configured')return {cls:'',t:'Google Calendar não configurado'};
@@ -1488,7 +1488,7 @@ function render(){
   morph($('#nav'),VIEWS.map(([k,l,i])=>`<button data-act="nav" data-v="${k}" ${UI.view===k?'aria-current="page"':''}>${ic(i)}<span>${l}</span></button>`).join(''),false);
   const cs=calStatus();
   const LC=window.CompassoLocal,srv=!!(LC&&LC.server),srvOff=srv&&!LC.online();
-  const dbT=srvOff?'Servidor do Compasso fora do ar':dbState==='ok'?(srv?'Dados salvos neste computador':'Dados sincronizados'):dbState==='off'?'Sem salvamento aqui':'Conectando dados…';
+  const dbT=srvOff?'Servidor do Orbit fora do ar':dbState==='ok'?(srv?'Dados salvos neste computador':'Dados sincronizados'):dbState==='off'?'Sem salvamento aqui':'Conectando dados…';
   const gT=cs.cls==='err'?'Google Calendar: erro':cs.cls==='ok'?'Google Calendar':'Google Calendar…';
   $('#conn').innerHTML=`<span title="${dbT}"><i class="dot ${srvOff||dbState==='off'?'err':dbState==='ok'?'ok':'wait'}"></i><em>${dbT}</em></span>
    ${window.COMPASSO_CONFIG&&window.COMPASSO_CONFIG.googleEnabled===false?'':`<span title="${esc(cs.t)}"><i class="dot ${cs.cls}"></i><em>${gT}</em></span>`}`;
@@ -1499,7 +1499,7 @@ function render(){
   const vals={};main.querySelectorAll('input[id],select[id],textarea[id]').forEach(el=>vals[el.id]=el.value);
   let sel=null;if(aid&&act.setSelectionRange){try{sel=[act.selectionStart,act.selectionEnd]}catch{}}
   const fn={hoje:vHoje,calendario:vAgenda,stats:vProgresso}[UI.view]||vHoje;
-  morph(main,(srvOff&&dbState!=='off'?`<div class="banner err"><span><b>Servidor do Compasso fora do ar.</b> Alterações feitas agora não serão salvas. Inicie o servidor; a página se reconecta sozinha.</span></div>`:'')+(dbState==='off'?`<div class="banner err"><b>Modo local.</b> Esta visualização não consegue salvar dados; o que você fizer aqui some ao recarregar.</div>`:'')+fn(),anim);
+  morph(main,(srvOff&&dbState!=='off'?`<div class="banner err"><span><b>Servidor do Orbit fora do ar.</b> Alterações feitas agora não serão salvas. Inicie o servidor; a página se reconecta sozinha.</span></div>`:'')+(dbState==='off'?`<div class="banner err"><b>Modo local.</b> Esta visualização não consegue salvar dados; o que você fizer aqui some ao recarregar.</div>`:'')+fn(),anim);
   Object.entries(vals).forEach(([id,v])=>{const el=document.getElementById(id);if(!el||el.dataset.keep==='no')return;if(el.tagName==='SELECT'&&![...el.options].some(o=>o.value===v))return;el.value=v});
   if(aid){const el=document.getElementById(aid);if(el){el.focus({preventScroll:true});if(sel&&el.setSelectionRange){try{el.setSelectionRange(...sel)}catch{}}}}
   drawCharts();placeNavInd();
@@ -2100,7 +2100,7 @@ function eventModal(e,date){
    <div class="field"><label for="f-cat">Área</label><select id="f-cat">${catOptions(e.cat)}</select></div>
    <div class="field"><label for="f-notes">Notas</label><textarea id="f-notes">${esc(e.notes||'')}</textarea></div>
    <div class="frow"><label class="chip"><input type="checkbox" id="f-remind" ${e.reminderEnabled!==false?'checked':''}> Lembrar deste compromisso</label><div class="field"><label for="f-remind-min">Avisar quantos minutos antes?</label><input type="number" min="0" max="10080" id="f-remind-min" value="${e.reminderMinutes??notificationPrefs().eventLeadMinutes}"></div></div>
-   <p class="muted small" style="margin:0">Os compromissos ficam na sua agenda do Compasso. Defina o horário de início para receber o lembrete.</p>${foot('event-del',e.id)}</form>`);
+   <p class="muted small" style="margin:0">Os compromissos ficam na sua agenda do Orbit. Defina o horário de início para receber o lembrete.</p>${foot('event-del',e.id)}</form>`);
 }
 function habitModal(x){
   x=x||{name:'',freq:'daily',target:3,goalId:'',cat:''};
@@ -2146,7 +2146,7 @@ function notificationModal(){
   const time=(id,label,value)=>`<div class="field"><label for="${id}">${label}</label><input type="time" id="${id}" value="${esc(value)}" required></div>`;
   openModal(`<h2>Notificações e lembretes</h2><form class="form" data-form="notifications">
     <div class="recbox"><div id="notification-device">${notificationDevice()}</div><p class="muted small" style="margin:0">Ative em cada aparelho que deve receber os avisos. Os horários abaixo são compartilhados pela sua conta. A entrega depende da conexão e das configurações de notificações e Foco do aparelho.</p></div>
-    ${tick('n-enabled','Receber lembretes do Compasso',p.enabled)}<div class="lbl">Avisar sobre</div><div class="n-ticks">${tick('n-tasks','Tarefas perto do prazo',p.tasks)}${tick('n-habits','Hábitos',p.habits)}${tick('n-pending','Hábitos pendentes',p.pendingHabits)}${tick('n-events','Compromissos',p.events)}${tick('n-summary','Resumo do dia',p.summary)}</div><details class="more-opts"><summary>Horários e antecedência <span>fuso, avisos e horários</span></summary><div class="more-body">
+    ${tick('n-enabled','Receber lembretes do Orbit',p.enabled)}<div class="lbl">Avisar sobre</div><div class="n-ticks">${tick('n-tasks','Tarefas perto do prazo',p.tasks)}${tick('n-habits','Hábitos',p.habits)}${tick('n-pending','Hábitos pendentes',p.pendingHabits)}${tick('n-events','Compromissos',p.events)}${tick('n-summary','Resumo do dia',p.summary)}</div><details class="more-opts"><summary>Horários e antecedência <span>fuso, avisos e horários</span></summary><div class="more-body">
     <div class="field"><label for="n-zone">Fuso dos lembretes</label><input type="text" id="n-zone" value="${esc(p.timeZone)}" required list="n-zones"><datalist id="n-zones"><option value="America/Sao_Paulo"><option value="America/Manaus"><option value="America/Rio_Branco"><option value="America/Noronha"><option value="Europe/Lisbon"></datalist></div>
     <div class="lbl">Tarefas</div>
     <div class="frow"><div class="field"><label for="n-task-days">Primeiro aviso: dias antes</label><input id="n-task-days" type="number" min="0" max="30" value="${(p.taskLeadMinutes[0]??1440)/1440}" step="1"></div><div class="field"><label for="n-task-minutes">Segundo aviso: minutos antes</label><input id="n-task-minutes" type="number" min="0" max="1440" value="${p.taskLeadMinutes[1]??60}"></div>${time('n-task-time','Prazo quando não houver horário',p.taskTime)}</div>
@@ -2159,8 +2159,8 @@ function notificationModal(){
 }
 function notificationDevice(){
   const c=window.CompassoLocal&&window.CompassoLocal.cloud;
-  if(!c)return '<p class="muted small">Disponível na versão na nuvem do Compasso.</p>';
-  if(c.needsInstall())return '<p class="muted small">No iPhone: abra no Safari, toque em Compartilhar → Adicionar à Tela de Início e abra o Compasso pelo ícone. Depois volte aqui para ativar os avisos.</p>';
+  if(!c)return '<p class="muted small">Disponível na versão na nuvem do Orbit.</p>';
+  if(c.needsInstall())return '<p class="muted small">No iPhone: abra no Safari, toque em Compartilhar → Adicionar à Tela de Início e abra o Orbit pelo ícone. Depois volte aqui para ativar os avisos.</p>';
   if(!c.supported())return '<p class="muted small">Este navegador não oferece notificações. Use um navegador atualizado com suporte a avisos.</p>';
   return `<div class="conn-row"><span>${c.subscription?'Notificações ativadas neste aparelho.':'Notificações desativadas neste aparelho.'}</span><div class="actions">${c.subscription?'<button type="button" class="btn small" data-act="push-test">Enviar aviso de teste</button><button type="button" class="btn small" data-act="push-disable">Desativar aqui</button>':'<button type="button" class="btn small" data-act="push-enable">Ativar neste aparelho</button>'}</div></div>`;
 }

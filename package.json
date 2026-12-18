@@ -1,8 +1,15 @@
 {
   "name": "compasso-app",
   "private": true,
-  "description": "Orbit (Compasso). Esta dependência é o plugin nativo de leitura de treinos. O site e a PWA não a empacotam, e este repositório ainda não tem projeto Capacitor.",
+  "description": "Orbit (Compasso). O site e a PWA publicam só public/. O projeto Capacitor (ios/ e android/) empacota esse mesmo diretório e o plugin nativo de leitura de treinos.",
   "dependencies": {
+    "@capacitor/android": "9.2.0",
+    "@capacitor/app": "9.0.2",
+    "@capacitor/core": "9.2.0",
+    "@capacitor/ios": "9.2.0",
     "@capgo/capacitor-health": "9.0.0"
+  },
+  "devDependencies": {
+    "@capacitor/cli": "9.2.0"
   }
 }

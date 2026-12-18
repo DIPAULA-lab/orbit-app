@@ -42,12 +42,12 @@ Deno.serve(async(req:Request)=>{
     }
 
     const token=(req.headers.get('Authorization')||'').replace(/^Bearer\s+/i,'');
-    if(!token)throw problem(401,'not_authenticated','Entre no Compasso pelo Safari primeiro.');
+    if(!token)throw problem(401,'not_authenticated','Entre no Orbit pelo Safari primeiro.');
     const {data:auth,error:authError}=await db.auth.getUser(token);
     if(authError||!auth.user?.email_confirmed_at)throw problem(401,'not_authenticated','Sua sessão expirou. Entre novamente no Safari.');
     const uid=auth.user.id;
     const member=check(await db.from('app_members').select('user_id').eq('user_id',uid).maybeSingle());
-    if(!member)throw problem(403,'not_granted','Esta conta não tem acesso ao Compasso.');
+    if(!member)throw problem(403,'not_granted','Esta conta não tem acesso ao Orbit.');
     if(path==='/revoke') {
       if(ticketValid(input.ticket))check(await db.from('compasso_install_tickets').delete().match({hash:await hash(input.ticket),user_id:uid}));
       return json({revoked:true});

@@ -19,5 +19,15 @@ __pycache__/
 node_modules/
 .DS_Store
 
+# Capacitor: artefatos de build. O código de ios/ e android/ entra no git.
+ios/App/Pods/
+ios/App/build/
+ios/App/output/
+ios/DerivedData/
+android/.gradle/
+android/build/
+android/app/build/
+android/local.properties
+
 # Ícone do app Saúde. A licença HealthKit não permite versionar nem servir o arquivo fora do app iOS.
 public/apple-health-icon.png

@@ -98,7 +98,7 @@ export function reminders(rows, now=Date.now()) {
     if(p.summary) {
       const ts=(collections.tasks||[]).filter(t=>!t.done&&(!t.due||t.due<=key)),es=(collections.events||[]).filter(e=>e.date===key);
       if(ts.length||hs.length||es.length)
-        add(`summary:${key}:${p.summaryTime}`,'Seu dia no Compasso',`${ts.length} tarefa(s) com prazo até hoje · ${hs.length} hábito(s) pendente(s) · ${es.length} compromisso(s).`,instant(key,p.summaryTime,p.timeZone),'hoje');
+        add(`summary:${key}:${p.summaryTime}`,'Seu dia no Orbit',`${ts.length} tarefa(s) com prazo até hoje · ${hs.length} hábito(s) pendente(s) · ${es.length} compromisso(s).`,instant(key,p.summaryTime,p.timeZone),'hoje');
     }
   }
   return output;

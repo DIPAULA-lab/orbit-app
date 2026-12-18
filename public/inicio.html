@@ -8,32 +8,38 @@
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="default">
-<meta name="apple-mobile-web-app-title" content="Compasso">
+<meta name="apple-mobile-web-app-title" content="Orbit">
+<meta name="application-name" content="Orbit">
+<meta property="og:title" content="Orbit">
+<meta property="og:site_name" content="Orbit">
+<meta property="og:description" content="Hábitos, metas, tarefas, agenda e treinos num só lugar.">
+<meta name="twitter:title" content="Orbit">
+<meta name="twitter:description" content="Hábitos, metas, tarefas, agenda e treinos num só lugar.">
 <link rel="apple-touch-icon" href="apple-touch-icon.png">
-<title>Compasso</title>
-<link rel="stylesheet" href="inicio.css?b=1796400000">
+<title>Orbit</title>
+<link rel="stylesheet" href="inicio.css?b=1797553000">
 </head>
 <body>
 <main id="stage" aria-live="polite">
 
   <!-- Welcome: símbolo, nome e frases -->
   <div id="logo" class="logo" aria-hidden="true">
-    <div class="mark">
-      <img src="inicio-mark.svg" alt="">
-      <svg class="energy" viewBox="1 31.5 104.5 78.75" aria-hidden="true">
+    <div class="mark" id="mark">
+      <img src="inicio-simbolo.svg" alt="">
+      <svg class="energy" viewBox="0 0 104.554 78.531" aria-hidden="true">
         <g id="orbits"></g>
       </svg>
     </div>
-    <div class="word" id="word">Compasso</div>
+    <div class="word" id="word"></div>
   </div>
-  <h1 class="sr" id="brand">Compasso</h1>
+  <h1 class="sr" id="brand">Orbit</h1>
 
   <section class="scr" id="s-w" data-screen="w">
     <p class="wtext" id="wtext"></p>
   </section>
 
   <section class="scr" id="s-a" data-screen="a">
-    <h2 class="ttl" style="top:136px">Quais áreas você quer <br>organizar?</h2>
+    <h2 class="ttl" style="top:136px">Quais áreas você quer organizar?</h2>
     <p class="sub rise" style="top:227px">Cada área vira uma categoria com sua <br>cor. Ela se aplicará para tudo <br>relacionado àquela área.</p>
     <div class="scroll" id="a-scroll">
       <div class="areas" id="areas" role="group" aria-label="Áreas"></div>
@@ -46,19 +52,19 @@
   </section>
 
   <section class="scr" id="s-b" data-screen="b">
-    <h2 class="ttl" style="top:230px">Consistência é a chave, <br>que tal criar...</h2>
+    <h2 class="ttl" style="top:240px">Consistência é a chave, que <br>tal criar...</h2>
     <p class="hab" id="hab">hábitos?</p>
     <div class="orbit" id="orbit" aria-hidden="true"></div>
   </section>
 
   <section class="scr" id="s-c" data-screen="c">
-    <h2 class="ttl" style="top:135px">Constância é a chave, que <br>tal criar hábitos?</h2>
+    <h2 class="ttl" style="top:135px">Constância é a chave, que tal <br>criar hábitos?</h2>
     <p class="sub rise" style="top:221px">Crie hábitos para suas áreas, eles serão <br>automaticamente categorizados.</p>
     <div class="scroll" id="c-scroll"><div class="sections" id="c-list"></div></div>
   </section>
 
   <section class="scr" id="s-d" data-screen="d">
-    <h2 class="ttl" style="top:135px">Excelente! Quantas vezes <br>vai praticar esses hábitos?</h2>
+    <h2 class="ttl" style="top:135px">Excelente! Quantas vezes vai <br>praticar esses hábitos?</h2>
     <p class="sub rise" style="top:221px">Defina uma frequência, isso vai te <br>ajudar a manter constância.</p>
     <div class="scroll" id="d-scroll"><div class="sections" id="d-list"></div></div>
   </section>
@@ -68,7 +74,7 @@
       <p class="ttl-e" id="e1">Perfeito!</p>
       <p class="ttl-e" id="e2">Arrumando <b>tudo</b> para você!</p>
     </div>
-    <p class="sub rise" style="top:543px">Você também pode criar tarefas, <br>compromissos e metas! Tudo fica <br>interligado no seu Compasso</p>
+    <p class="sub rise" style="top:543px">Você também pode criar tarefas, <br>compromissos e metas! Tudo fica <br>interligado no seu Orbit</p>
   </section>
 
   <!-- Prova social (opcional): só com ?prova=1, entre "Perfeito!" e a conta. Único estudo permitido; sem arredondar. -->
@@ -79,9 +85,9 @@
   </section>
 
   <section class="scr" id="s-f" data-screen="f">
-    <h2 class="ttl ttl-f" style="top:118px">Para finalizar, crie uma conta!</h2>
+    <h2 class="ttl ttl-f" style="top:145px">Para finalizar, crie uma conta!</h2>
     <form class="account rise" id="account" autocomplete="on" novalidate>
-      <div class="acc-logo" aria-hidden="true"><img src="inicio-mark.svg" alt=""><span>Compasso</span></div>
+      <div class="acc-logo" aria-hidden="true"><img src="inicio-lockup.svg" alt=""></div>
       <p class="acc-sub" id="acc-sub">Envie um código de acesso para seu <br>melhor e-mail para começar a usar!</p>
       <label class="acc-l" for="mail">E-mail</label>
       <input class="acc-in" id="mail" type="email" inputmode="email" autocomplete="email" autocapitalize="off" spellcheck="false" enterkeyhint="send">
@@ -101,6 +107,18 @@
   </nav>
 
   <button class="cta" id="cta" type="button">Próximo</button>
+
+  <details class="pw" id="pw">
+    <summary>Entrar com senha</summary>
+    <form id="pw-f" autocomplete="on" novalidate>
+      <label class="acc-l" for="pw-mail">E-mail</label>
+      <input class="acc-in" id="pw-mail" name="email" type="email" inputmode="email" autocomplete="email" autocapitalize="off" spellcheck="false" enterkeyhint="next">
+      <label class="acc-l" for="pw-pass">Senha</label>
+      <input class="acc-in" id="pw-pass" name="password" type="password" autocomplete="current-password" enterkeyhint="go">
+      <button class="acc-btn" id="pw-go" type="submit">Entrar</button>
+      <p class="pw-m" id="pw-m" role="status" aria-live="polite"></p>
+    </form>
+  </details>
 </main>
 <!-- Nova área / Editar área: a folha do app, fora do quadro escalado (px reais) -->
 <div class="modal" id="amodal" hidden>
@@ -109,6 +127,6 @@
 <script>window.COMPASSO_INICIO=true</script>
 <script src="compasso-areas.js?b=1796400000"></script>
 <script src="compasso-motion.js?b=1796100000"></script>
-<script src="inicio.js?b=1796400000"></script>
+<script src="inicio.js?b=1797553100"></script>
 </body>
 </html>

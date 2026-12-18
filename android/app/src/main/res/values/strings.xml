@@ -1,0 +1,9 @@
+<?xml version='1.0' encoding='utf-8'?>
+<resources>
+    <string name="app_name">Orbit</string>
+    <string name="title_activity_main">Orbit</string>
+    <string name="package_name">com.dipaula.orbit</string>
+    <string name="custom_url_scheme">com.dipaula.orbit</string>
+    <!-- health_connect_privacy_policy_url de propósito ausente.
+         public/privacidade.html existe. A URL pública do Lançamento entra aqui quando for a definitiva. -->
+</resources>

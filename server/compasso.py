@@ -208,7 +208,7 @@ def export_doc(store):
 def parse_backup(obj):
     cols = obj.get('collections') if isinstance(obj, dict) else None
     if not isinstance(cols, dict):
-        raise ApiError(400, 'invalid_argument', 'Este arquivo não é um backup do Compasso.')
+        raise ApiError(400, 'invalid_argument', 'Este arquivo não é um backup do Orbit.')
     items = []
     for c, docs in cols.items():
         if not isinstance(docs, dict):
@@ -408,12 +408,12 @@ class Strava:
 
     def callback(self, q):
         if self.states.pop(q.get('state', ''), 0) < time.time():
-            raise ApiError(400, 'invalid_argument', 'Este link de autorização expirou. Volte ao Compasso e clique em Autorizar de novo.')
+            raise ApiError(400, 'invalid_argument', 'Este link de autorização expirou. Volte ao Orbit e clique em Autorizar de novo.')
         if q.get('error'):
             raise ApiError(400, 'needs_reauth', 'A autorização foi cancelada no Strava.')
         scope = q.get('scope', '')
         if 'activity:read' not in scope:
-            raise ApiError(400, 'needs_reauth', 'O Compasso precisa ler suas atividades. Autorize de novo mantendo marcadas as opções de atividades.')
+            raise ApiError(400, 'needs_reauth', 'O Orbit precisa ler suas atividades. Autorize de novo mantendo marcadas as opções de atividades.')
         c = self.cfg()
         status, j = http_json(self.OAUTH + '/token', 'POST', {
             'client_id': c.get('client_id', ''), 'client_secret': c.get('client_secret', ''),
@@ -603,8 +603,8 @@ class Handler(BaseHTTPRequestHandler):
     def page(self, status, title, msg):
         self.send(status, (
             '<!doctype html><html lang="pt-BR"><meta charset="utf-8"><meta name="viewport" content="width=device-width">'
-            f'<title>Compasso</title><body style="font:16px/1.5 -apple-system,system-ui,sans-serif;max-width:520px;margin:12vh auto;padding:0 20px">'
-            f'<h2>{html.escape(title)}</h2><p>{html.escape(msg)}</p><p><a href="/">Voltar ao Compasso</a></p></body></html>'),
+            f'<title>Orbit</title><body style="font:16px/1.5 -apple-system,system-ui,sans-serif;max-width:520px;margin:12vh auto;padding:0 20px">'
+            f'<h2>{html.escape(title)}</h2><p>{html.escape(msg)}</p><p><a href="/">Voltar ao Orbit</a></p></body></html>'),
             'text/html; charset=utf-8', {'Cache-Control': 'no-store'})
 
     def body_json(self):
@@ -677,7 +677,7 @@ class Handler(BaseHTTPRequestHandler):
                 raise ApiError(403, 'forbidden', 'Origem não permitida')
             return
         if self.headers.get('X-Compasso') != '1':
-            raise ApiError(403, 'forbidden', 'Requisição sem o cabeçalho do Compasso')
+            raise ApiError(403, 'forbidden', 'Requisição sem o cabeçalho do Orbit')
 
     def client(self):
         c = self.headers.get('X-Compasso-Client') or ''
@@ -839,7 +839,7 @@ def serve(app, open_browser):
         httpd = Server(('127.0.0.1', app.port), Handler)
     except OSError as e:
         if e.errno in (48, 98, 10048):  # EADDRINUSE (macOS, Linux, Windows)
-            log(f'A porta {app.port} já está em uso. O Compasso já está rodando? Abra http://localhost:{app.port}')
+            log(f'A porta {app.port} já está em uso. O Orbit já está rodando? Abra http://localhost:{app.port}')
             sys.exit(1)
         raise
 
@@ -849,7 +849,7 @@ def serve(app, open_browser):
 
     threading.Thread(target=app.backups.loop, args=(app.stopping,), daemon=True).start()
     url = f'http://localhost:{app.port}'
-    log(f'Compasso {VERSION} em {url}  ·  dados: {tilde(app.store.path)}  ·  {app.store.count()} registros')
+    log(f'Orbit {VERSION} em {url}  ·  dados: {tilde(app.store.path)}  ·  {app.store.count()} registros')
     if open_browser:
         threading.Timer(0.5, lambda: webbrowser.open(url)).start()
     try:
@@ -860,11 +860,11 @@ def serve(app, open_browser):
         app.stopping.set()
         httpd.server_close()
         app.store.close()
-        log('Compasso parado.')
+        log('Orbit parado.')
 
 
 def main():
-    ap = argparse.ArgumentParser(description='Servidor local do Compasso')
+    ap = argparse.ArgumentParser(description='Servidor local do Orbit')
     ap.add_argument('--port', type=int, default=int(os.environ.get('COMPASSO_PORT') or 8080))
     ap.add_argument('--data', default=os.environ.get('COMPASSO_DATA') or str(Path.home() / 'Compasso' / 'dados'),
                     help='pasta do banco e dos backups (padrão ~/Compasso/dados)')
