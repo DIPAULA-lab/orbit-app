@@ -291,7 +291,7 @@ button{cursor:pointer;touch-action:manipulation}
 /* Entrar com senha: o mesmo texto dos atalhos (13px, --gray) e os campos do cartão da conta, sem o posicionamento absoluto do Figma. */
 .pw{position:absolute;top:18px;right:12px;z-index:8;width:max-content;max-width:calc(100% - 24px);color:var(--gray);font-size:13px;line-height:16px;text-align:right}
 .pw.off{visibility:hidden;pointer-events:none}
-.pw summary{font-weight:400;cursor:pointer;padding:12px}
+.pw summary{font-weight:400;cursor:pointer;box-sizing:border-box;min-height:44px;padding:14px 12px}
 .pw:not([open]) > form{display:none}
 .pw[open]{width:min(260px,calc(100% - 24px))}
 .pw[open] form{display:flex;flex-direction:column;align-items:stretch;gap:8px;margin-top:2px;padding:16px;text-align:left;color:var(--ink);border-radius:14px;background:var(--card);box-shadow:var(--shadow-box)}

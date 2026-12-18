@@ -305,6 +305,8 @@ assert.match(source, /LEDGER_KEY = 'compasso:health-ledger'/);
 function memoryStorage(initial) {
   const data = Object.assign({}, initial);
   return {
+    get length() { return Object.keys(data).length; },
+    key(index) { return Object.keys(data)[index] || null; },
     getItem(key) { return Object.prototype.hasOwnProperty.call(data, key) ? data[key] : null; },
     setItem(key, value) { data[key] = String(value); },
     removeItem(key) { delete data[key]; }
@@ -365,6 +367,7 @@ function boot(options) {
       lastSync: '', historyAccess: null, lastError: ''
     });
   }
+  if (options.storage) Object.assign(local, options.storage);
   const store = memoryStorage(local);
   const cloud = fakeDocs(options.cloud);
   const A = {};
@@ -383,6 +386,7 @@ function boot(options) {
   };
   const api = load({
     localStorage: store,
+    CompassoLocal: options.userId ? {userId: () => options.userId} : undefined,
     A,
     S: {workouts},
     db: cloud.api,
@@ -405,8 +409,12 @@ function boot(options) {
   });
   return {api, A, store, cloud, workouts, puts, dels, toasts};
 }
-function ledgerOf(store) {
-  return JSON.parse(store.getItem('compasso:health-ledger') || 'null');
+function ledgerOf(store, userId) {
+  const key = userId ? 'compasso:health-ledger:' + userId : 'compasso:health-ledger';
+  return JSON.parse(store.getItem(key) || 'null');
+}
+function suppressOp(h, when, n, client) {
+  return {n, c: client, k: 's', h, d: when};
 }
 async function flush() {
   for (let i = 0; i < 40; i++) await new Promise(resolve => setTimeout(resolve, 0));
@@ -562,6 +570,87 @@ await (async function () {
   await flush();
   assert.deepEqual(ledgerOf(purge.store).suppressed, {}, 'um snapshot anterior à purga não restaura o livro-razão');
   assert.deepEqual(purge.cloud.docs['meta/health_ledger'].suppressed, {});
+
+  const userA = '11111111-1111-4111-8111-111111111111';
+  const userB = '22222222-2222-4222-8222-222222222222';
+  const opA = suppressOp(hash, '2026-12-01', 1, 'clienta');
+  const opB = suppressOp(hashB, '2026-12-02', 1, 'clientb');
+  const foreignCache = JSON.stringify({owner: userA, suppressed: {[hash]: '2026-12-01'}, ops: [opA]});
+  const switched = boot({
+    userId: userB,
+    workouts: [healthWorkout],
+    cloud: {'meta/health_ledger': {suppressed: {[hashB]: '2026-12-02'}, ops: [opB]}},
+    storage: {
+      'compasso:health-ledger': foreignCache,
+      ['compasso:health-ledger:' + userA]: foreignCache,
+      'compasso:health-link': '{"connected":false}'
+    }
+  });
+  switched.api.onDataReady();
+  await flush();
+  assert.equal(switched.store.getItem('compasso:health-ledger'), null, 'a chave legada sem dono não passa para a conta nova');
+  assert.equal(switched.store.getItem('compasso:health-ledger:' + userA), null, 'o cache da conta anterior sai do aparelho');
+  assert.equal(switched.store.getItem('compasso:health-link'), '{"connected":false}', 'a limpeza do ledger não apaga o vínculo do aparelho');
+  const switchedLedger = ledgerOf(switched.store, userB);
+  assert.equal(switchedLedger.suppressed[hash], undefined, 'a troca de conta não herda o hash da conta anterior');
+  assert.equal(switchedLedger.suppressed[hashB], '2026-12-02', 'a conta nova fica com o livro-razão dela');
+  assert.equal(switchedLedger.owner, userB);
+  assert.equal(switched.cloud.docs['meta/health_ledger'].suppressed[hash], undefined, 'o hash da conta anterior não é publicado na conta nova');
+  assert.equal(switched.cloud.docs['meta/health_ledger'].suppressed[hashB], '2026-12-02');
+
+  const kept = boot({
+    userId: userA,
+    workouts: [healthWorkout],
+    cloud: {'meta/health_ledger': {suppressed: {[hashB]: '2026-12-02'}, ops: [opB]}},
+    storage: {['compasso:health-ledger:' + userA]: foreignCache}
+  });
+  kept.api.onDataReady();
+  await flush();
+  assert.equal(ledgerOf(kept.store, userA).suppressed[hash], '2026-12-01', 'a mesma conta conserva o cache local');
+  assert.equal(ledgerOf(kept.store, userA).suppressed[hashB], '2026-12-02', 'a mesma conta absorve o livro-razão remoto');
+  assert.equal(kept.cloud.docs['meta/health_ledger'].suppressed[hash], '2026-12-01');
+  assert.equal(kept.store.getItem('compasso:health-ledger'), null);
+
+  const leaving = boot({
+    userId: userA,
+    storage: {
+      'compasso:health-ledger': foreignCache,
+      ['compasso:health-ledger:' + userA]: foreignCache,
+      'compasso:health-link': '{"connected":true}'
+    }
+  });
+  leaving.api.clearLedgerCache();
+  assert.equal(leaving.store.getItem('compasso:health-ledger'), null, 'o logout limpa a chave legada');
+  assert.equal(leaving.store.getItem('compasso:health-ledger:' + userA), null, 'o logout limpa a chave da conta');
+  assert.equal(leaving.store.getItem('compasso:health-link'), '{"connected":true}');
+
+  const shim = read('../public/compasso-shim.js');
+  function extractFunction(name) {
+    const start = shim.indexOf('function ' + name + '(');
+    assert.ok(start !== -1, name);
+    let depth = 0;
+    for (let j = shim.indexOf('{', start); j < shim.length; j++) {
+      if (shim[j] === '{') depth++;
+      else if (shim[j] === '}') {
+        if (--depth === 0) return shim.slice(start, j + 1);
+      }
+    }
+    throw new Error(name);
+  }
+  const signOutAt = shim.indexOf('async signOut()');
+  const signOutEnd = shim.indexOf('location.reload();', signOutAt);
+  const signOutBody = shim.slice(signOutAt, signOutEnd + 'location.reload();'.length);
+  assert.ok(signOutBody.includes('clearHealthLedgerCache()'), 'o logout chama a limpeza do ledger');
+  assert.ok(signOutBody.indexOf('clearHealthLedgerCache()') < signOutBody.indexOf('location.reload()'), 'a limpeza acontece antes de recarregar');
+  const logoutStore = memoryStorage({
+    'compasso:health-ledger': foreignCache,
+    ['compasso:health-ledger:' + userA]: foreignCache,
+    'compasso:health-link': '{"connected":true}'
+  });
+  vm.runInNewContext(extractFunction('clearHealthLedgerCache') + '\nclearHealthLedgerCache()', {localStorage: logoutStore});
+  assert.equal(logoutStore.getItem('compasso:health-ledger'), null, 'o logout do shim apaga a chave legada');
+  assert.equal(logoutStore.getItem('compasso:health-ledger:' + userA), null, 'o logout do shim apaga a chave escopada');
+  assert.equal(logoutStore.getItem('compasso:health-link'), '{"connected":true}');
 })();
 
 console.log('OK: tipo, deduplicação, fuso, data local, id health-{plataforma}-{hash} e livro-razão na nuvem.');

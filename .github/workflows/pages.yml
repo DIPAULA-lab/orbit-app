@@ -38,6 +38,8 @@ jobs:
         run: node scripts/verify-health-sync.mjs
       - name: Validar exclusão de conta
         run: node scripts/verify-account-delete.mjs
+      - name: Validar trilha de início
+        run: node scripts/verify-inicio.mjs
 
   preview:
     name: Previa Pages

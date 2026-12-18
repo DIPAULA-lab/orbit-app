@@ -32,6 +32,16 @@
   const LS = { data: 'compasso:data:v1', gtok: 'compasso:google-token', gok: 'compasso:google-consented', skey: 'compasso:strava-key' };
   const lsGet = (k, f = null) => { try { const v = localStorage.getItem(k); return v == null ? f : JSON.parse(v); } catch { return f; } };
   const lsSet = (k, v) => { try { v == null ? localStorage.removeItem(k) : localStorage.setItem(k, JSON.stringify(v)); return true; } catch { return false; } };
+  function clearHealthLedgerCache() {
+    try {
+      const drop = [];
+      for (let i = 0; i < localStorage.length; i++) {
+        const key = localStorage.key(i);
+        if (key === 'compasso:health-ledger' || (key && key.indexOf('compasso:health-ledger:') === 0)) drop.push(key);
+      }
+      for (let i = 0; i < drop.length; i++) localStorage.removeItem(drop[i]);
+    } catch (e) {}
+  }
   const clone = v => (v === undefined ? undefined : JSON.parse(JSON.stringify(v)));
   const fail = (code, message, extra) => Object.assign(new Error(message || code), { code }, extra || {});
   const loadScript = src => new Promise((res, rej) => {
@@ -137,6 +147,7 @@
       this.sb.auth.onAuthStateChange((event, next) => {
         if (this.wiping) return;
         if (event === 'SIGNED_OUT' || (next && next.user.id !== this.session.user.id)) {
+          clearHealthLedgerCache();
           resetDB({}); notifyAll(); location.reload(); return;
         }
         if (next) this.session = next;
@@ -202,7 +213,7 @@
       if(ticket&&CFG.installationEndpoint)await Installation.request('/revoke',{ticket},true);
       Installation.clear();
       if (CFG.cloudEndpoint) await Cloud.disablePush();
-      const { error } = await this.sb.auth.signOut({ scope: 'local' }); if (error) throw error; resetDB({}); location.reload();
+      const { error } = await this.sb.auth.signOut({ scope: 'local' }); if (error) throw error; resetDB({}); clearHealthLedgerCache(); location.reload();
     },
   };
 
@@ -581,6 +592,7 @@
         catch { console.error(JSON.stringify({accountDelete: 'signout_failed'})); }
       }
       resetDB({});
+      clearHealthLedgerCache();
       subs.clear();
     },
   };
@@ -592,6 +604,10 @@
     cloud: backend === Supa && CFG.cloudEndpoint ? Cloud : null,
     account: accountApi,
     user: () => backend.user(),
+    userId: () => {
+      const user = backend === Supa && Supa.session ? Supa.session.user : null;
+      return user && typeof user.id === 'string' ? user.id : '';
+    },
     signOut: () => backend.signOut && backend.signOut(),
     download,
     importFile: async file => importData(JSON.parse(await file.text())),
