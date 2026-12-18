@@ -288,6 +288,18 @@ button{cursor:pointer;touch-action:manipulation}
 .acc-btn{position:absolute;left:37.73px;top:231px;width:224.48px;height:29.64px;border-radius:14.82px;background:var(--btn);color:var(--btn-fg);font-family:var(--f);font-weight:400;font-size:12px;box-shadow:var(--shadow-btn)}
 .again{position:absolute;left:0;right:0;top:700px;margin:auto;width:max-content;color:var(--gray);font-size:13px;padding:10px;opacity:0;pointer-events:none}
 .again.on{opacity:1;pointer-events:auto;transition:opacity 240ms}
+/* Entrar com senha: o mesmo texto dos atalhos (13px, --gray) e os campos do cartão da conta, sem o posicionamento absoluto do Figma. */
+.pw{position:absolute;top:18px;right:12px;z-index:8;width:max-content;max-width:calc(100% - 24px);color:var(--gray);font-size:13px;line-height:16px;text-align:right}
+.pw.off{visibility:hidden;pointer-events:none}
+.pw summary{font-weight:400;cursor:pointer;padding:12px}
+.pw:not([open]) > form{display:none}
+.pw[open]{width:min(260px,calc(100% - 24px))}
+.pw[open] form{display:flex;flex-direction:column;align-items:stretch;gap:8px;margin-top:2px;padding:16px;text-align:left;color:var(--ink);border-radius:14px;background:var(--card);box-shadow:var(--shadow-box)}
+.pw .acc-l,.pw .acc-in,.pw .acc-btn{position:static;left:auto;top:auto;right:auto;margin:0}
+.pw .acc-in,.pw .acc-btn{width:100%;display:block}
+.pw-m{margin:0;font-size:12px;line-height:14px;color:var(--gray);text-align:left;white-space:pre-line}
+.pw-m:empty{display:none}
+.pw .acc-btn:disabled{opacity:.5}
 
 /* Comparação com o Figma (?ref=1) */
 .refimg{position:absolute;left:0;top:0;width:402px;height:874px;opacity:.45;pointer-events:none;z-index:50;display:none;mix-blend-mode:multiply}

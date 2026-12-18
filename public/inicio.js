@@ -446,7 +446,7 @@ function stopEnergy(now){
 }
 
 /* ---------- navegação ---------- */
-const top=$('#top'),cta=$('#cta'),skip=$('#skip'),logo=$('#logo');
+const top=$('#top'),cta=$('#cta'),skip=$('#skip'),logo=$('#logo'),pw=$('#pw');
 const SCR={w:$('#s-w'),a:$('#s-a'),b:$('#s-b'),c:$('#s-c'),d:$('#s-d'),e:$('#s-e'),p:$('#s-p'),f:$('#s-f')};
 function chrome(name){
   top.classList.toggle('on',name!=='w'&&name!=='e');
@@ -455,6 +455,10 @@ function chrome(name){
   cta.classList.toggle('small',name==='w');
   cta.textContent=name==='w'?'Começar agora':'Próximo';
   cta.setAttribute('aria-disabled',String(name==='a'&&!st.sel.size));
+  const pwOn=name==='w'||name==='f';
+  pw.classList.toggle('off',!pwOn);
+  pw.inert=!pwOn;
+  if(!pwOn)pw.open=false;
 }
 let ctaTimer=0;
 function hideCta(){clearTimeout(ctaTimer);cta.getAnimations().forEach(a=>a.cancel());cta.style.visibility='hidden'}
@@ -1127,8 +1131,23 @@ $('#account').addEventListener('submit',async e=>{
   if(r.ok){store(PEND,JSON.stringify({email:v,at:Date.now()}));cooldown();codeStep(v);$('#code').focus()}
   else{paint();say(esc(r.message||'Não foi possível enviar o código.').replace(/\n/g,'<br>'))}
 });
-['#mail','#code'].forEach(s=>$(s).addEventListener('input',e=>e.target.removeAttribute('aria-invalid')));
+['#mail','#code','#pw-mail','#pw-pass'].forEach(s=>$(s).addEventListener('input',e=>e.target.removeAttribute('aria-invalid')));
 $('#again').addEventListener('click',mailStep);
+$('#pw').addEventListener('toggle',()=>{if(pw.open)$('#pw-mail').focus()});
+$('#pw-f').addEventListener('submit',async e=>{
+  e.preventDefault();
+  const go=$('#pw-go'),note=t=>{$('#pw-m').textContent=t};
+  if(go.disabled)return;
+  const email=$('#pw-mail').value.trim().slice(0,254),password=$('#pw-pass').value;
+  if(!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)){shake($('#pw-mail'));return note('Informe um e-mail válido.')}
+  if(!password||password.length>1024){shake($('#pw-pass'));return note('Informe a senha.')}
+  $('#pw-mail').removeAttribute('aria-invalid');$('#pw-pass').removeAttribute('aria-invalid');
+  go.disabled=true;go.textContent='Entrando…';note('');
+  const r=await request({type:'compasso-inicio:senha',email,password});
+  if(r.ok){if(!APP){go.disabled=false;go.textContent='Entrar';note('Prévia: senha aceita. No app, o Orbit abriria aqui.')}return}
+  go.disabled=false;go.textContent='Entrar';$('#pw-pass').value='';
+  note(r.message||'Não foi possível entrar.');shake($('#pw-pass'));
+});
 // Ao ir ao app de e-mail o celular pode recarregar a página: voltar direto ao campo do código.
 try{const p=JSON.parse(localStorage.getItem(PEND)||'null');
   if(p&&p.email&&Date.now()-p.at<3600000){$('#mail').value=p.email;codeStep(p.email)}}catch{}
