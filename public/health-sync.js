@@ -401,14 +401,70 @@
       return db.doc(LEDGER_DOC);
     } catch (e) { return null; }
   }
+  function currentUserId() {
+    try {
+      const L = globalThis.CompassoLocal || (typeof window !== 'undefined' ? window.CompassoLocal : null);
+      const id = L && typeof L.userId === 'function' ? L.userId() : '';
+      if (typeof id !== 'string') return '';
+      const clean = id.trim();
+      if (!clean || clean.length > 128) return '';
+      return clean;
+    } catch (e) { return ''; }
+  }
+  function ledgerStorageKey(userId) {
+    const id = userId == null ? currentUserId() : userId;
+    return id ? LEDGER_KEY + ':' + id : LEDGER_KEY;
+  }
+  function isLedgerStorageKey(key) {
+    return key === LEDGER_KEY || (typeof key === 'string' && key.indexOf(LEDGER_KEY + ':') === 0);
+  }
+  function eachStorageKey(s, fn) {
+    if (!s || typeof s.length !== 'number' || typeof s.key !== 'function') return;
+    const keys = [];
+    for (let i = 0; i < s.length; i++) {
+      const key = s.key(i);
+      if (key) keys.push(key);
+    }
+    for (let i = 0; i < keys.length; i++) fn(keys[i]);
+  }
+  function forgetForeignLedger(userId) {
+    const s = storage();
+    if (!s || !userId) return;
+    const keep = ledgerStorageKey(userId);
+    eachStorageKey(s, function (key) {
+      if (isLedgerStorageKey(key) && key !== keep) {
+        try { s.removeItem(key); } catch (e) {}
+      }
+    });
+  }
+  function clearLedgerCache() {
+    const s = storage();
+    if (!s) return;
+    eachStorageKey(s, function (key) {
+      if (isLedgerStorageKey(key)) {
+        try { s.removeItem(key); } catch (e) {}
+      }
+    });
+  }
   function loadLedger() {
-    const v = loadJson(LEDGER_KEY, function () { return {suppressed: {}}; });
+    const id = currentUserId();
+    if (id) forgetForeignLedger(id);
+    const key = ledgerStorageKey(id);
+    let v = loadJson(key, function () { return {suppressed: {}}; });
+    if (id && v && typeof v.owner === 'string' && v.owner && v.owner !== id) {
+      const s = storage();
+      if (s) try { s.removeItem(key); } catch (e) {}
+      v = {suppressed: {}};
+    }
     const ops = opsFromStored(v);
     touchClock(ops);
     return {suppressed: fold(ops), ops: ops};
   }
   function saveLedger(ledger) {
-    saveJson(LEDGER_KEY, {suppressed: ledger && ledger.suppressed || {}, ops: ledger && ledger.ops || []});
+    const id = currentUserId();
+    const body = {suppressed: ledger && ledger.suppressed || {}, ops: ledger && ledger.ops || []};
+    if (id) body.owner = id;
+    saveJson(ledgerStorageKey(id), body);
   }
   function publishLedger(ledger) {
     const ops = ledger && ledger.ops || [];
@@ -815,6 +871,7 @@
       } catch (e) {}
     },
     afterStrava: function () { return reconcileStored(); },
+    clearLedgerCache: clearLedgerCache,
     install: installHooks
   };
   globalThis.COMPASSO_HEALTH = api;

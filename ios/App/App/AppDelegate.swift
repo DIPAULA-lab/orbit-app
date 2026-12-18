@@ -7,21 +7,27 @@ class AppDelegate: NSObject, UIApplicationDelegate {
         return true
     }
 
+    func applicationDidEnterBackground(_ application: UIApplication) {
+        excludeWebViewStorageFromBackup()
+    }
+
     /// Apple 5.1.3(ii): o cache local do WebView (localStorage, inclusive o ledger
-    /// de saúde) não entra no backup do iCloud. Diretório ausente ou falha ao
-    /// gravar o atributo não interrompe o boot.
+    /// de saúde) não entra no backup do iCloud. Cria o diretório se a instalação
+    /// ainda não o tiver e ignora falha de criação ou de atributo, para não
+    /// interromper o boot. Também roda ao ir para segundo plano, porque o WebKit
+    /// pode criar as pastas durante a sessão.
     private func excludeWebViewStorageFromBackup() {
         let fileManager = FileManager.default
         guard let library = fileManager.urls(for: .libraryDirectory, in: .userDomainMask).first else {
             return
         }
         for name in ["WebKit", "Application Support"] {
-            let directory = library.appendingPathComponent(name, isDirectory: true)
+            var url = library.appendingPathComponent(name, isDirectory: true)
+            try? fileManager.createDirectory(at: url, withIntermediateDirectories: true)
             var isDirectory: ObjCBool = false
-            guard fileManager.fileExists(atPath: directory.path, isDirectory: &isDirectory), isDirectory.boolValue else {
+            guard fileManager.fileExists(atPath: url.path, isDirectory: &isDirectory), isDirectory.boolValue else {
                 continue
             }
-            var url = directory
             var values = URLResourceValues()
             values.isExcludedFromBackup = true
             do {
