@@ -45,7 +45,7 @@ Aplicado. Capability **HealthKit**, só leitura, sem Clinical Health Records e s
 </plist>
 ```
 
-`ios/App/App/Info.plist`: `CFBundleDisplayName` é `Orbit`. A purpose string de leitura está aplicada, igual ao texto do `CONSENT_IOS` em `public/health-sync.js`. **Não** há `NSHealthUpdateUsageDescription`. **Não** há `healthkit` em `UIRequiredDeviceCapabilities` (a lista continua só com `armv7`). A integração é opcional.
+`ios/App/App/Info.plist`: `CFBundleDisplayName` é `Orbit`. `CFBundleDevelopmentRegion` é `pt-BR`. A purpose string de leitura está aplicada, igual ao texto do `CONSENT_IOS` em `public/health-sync.js`. **Não** há `NSHealthUpdateUsageDescription`. **Não** há `healthkit` em `UIRequiredDeviceCapabilities` (a lista continua só com `armv7`). A integração é opcional.
 
 ```xml
 <key>NSHealthShareUsageDescription</key>
@@ -53,6 +53,14 @@ Aplicado. Capability **HealthKit**, só leitura, sem Clinical Health Records e s
 ```
 
 O iOS não informa se a leitura foi negada. O app trata “sem dados” como estado normal.
+
+### Backup e iCloud (Apple 5.1.3(ii))
+
+Os treinos ficam no Supabase, na coleção `workouts` de `public.docs`, com `source: 'health'`. O ledger de hashes suprimidos também é publicado em `public.docs`, no documento `meta/health_ledger`. Essas cópias não são iCloud.
+
+No aparelho, o WebView guarda o cache local — localStorage, inclusive a chave `compasso:health-ledger` — em `Library/WebKit` e `Library/Application Support`. Em `ios/App/App/AppDelegate.swift`, `application(_:didFinishLaunchingWithOptions:)` marca esses dois diretórios com `URLResourceValues.isExcludedFromBackup = true` quando eles já existem. Diretório ainda não criado é ignorado, e uma falha ao gravar o atributo não interrompe o boot. A marcação roda em todo lançamento: o WebKit pode criar a pasta depois do primeiro boot, e o lançamento seguinte a exclui do backup.
+
+No Android, `android:allowBackup="false"` em `android/app/src/main/AndroidManifest.xml` deixa o Auto Backup de fora, para o mesmo armazenamento local do WebView não ir para o backup do aparelho.
 
 **ITMS-90683.** O binário do plugin traz código de escrita. O primeiro upload ao TestFlight é a checagem: se o App Store Connect recusar com ITMS-90683, parar e decidir (a spec deixa o `capacitor-health` do mley como contingência). Não inventar um texto de escrita antes disso.
 
@@ -121,11 +129,11 @@ O plugin já traz a `<queries>` do `com.google.android.apps.healthdata`, a activ
 
 `android/app/src/main/res/values/strings.xml`: `app_name` e `title_activity_main` são `Orbit`. `package_name` e `custom_url_scheme` são `com.dipaula.orbit`.
 
-### `health_connect_privacy_policy_url` — pendente
+### `health_connect_privacy_policy_url`
 
-A string **não está configurada**. `public/privacidade.html` não existe no repositório. `https://compasso-dipaula.pages.dev/privacidade.html` responde HTTP 200, mas o corpo é o próprio app Orbit (`<title>Orbit</title>`), não uma política: a Pages devolve o `index` para um caminho que não está em `public/`. Apontar o Health Connect para essa URL abriria o app, não o texto da spec (seção 7.2).
+`@capgo/capacitor-health` 9.0.0 procura, em `PermissionsRationaleActivity.getPrivacyPolicyUrl`, o recurso de string com o nome exato `health_connect_privacy_policy_url` (`resources.getIdentifier(..., "string", packageName)`). Se o identificador for 0, a activity cai em `file:///android_asset/public/privacypolicy.html`.
 
-Sem a string, a activity de rationale do plugin cai em `www/privacypolicy.html` dentro dos assets. Esse HTML também não existe, então o link “Privacy policy” abre uma página vazia até o Lançamento publicar a URL final e ela entrar em `strings.xml`.
+`android/app/src/main/res/values/strings.xml` define essa string como `https://apporbit.com.br/privacidade`. O link “Privacy policy” da rationale do Health Connect abre essa URL. `public/privacidade.html` continua fora do repositório; o plugin não usa o fallback dos assets enquanto a string existir.
 
 ### Texto da rationale e da declaração no Play Console
 
@@ -192,7 +200,7 @@ Abrir `ios/App/App.xcworkspace` não se aplica: com SPM o projeto é `ios/App/Ap
 
 1. Confirmar o `appId` `com.dipaula.orbit` com o Matheus e o Lançamento e só então registrar o App ID e o application id nas lojas.
 2. Escolher o time de assinatura da Apple e ligar o HealthKit nesse App ID.
-3. Publicar a política de privacidade (texto pronto na spec, seção 7.2) e preencher `health_connect_privacy_policy_url`.
+3. Conferir que `https://apporbit.com.br/privacidade` publica o texto da spec (seção 7.2). A string `health_connect_privacy_policy_url` já aponta para essa URL.
 4. Build de teste. Conferir o manifest merged, o ITMS-90683 e o identificador de fonte do Strava (`com.strava` no Android é o palpite da spec; no iOS não está confirmado).
 5. Confirmar no aparelho que um treino marca o hábito com `autoW`, sobe a meta e a área, e que o mesmo treino vindo do Strava fica num registro só.
 6. Copiar `public/apple-health-icon.png` só na máquina de build, sem commit.
