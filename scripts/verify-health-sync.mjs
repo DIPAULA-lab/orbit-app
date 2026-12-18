@@ -183,7 +183,7 @@ const blocked = plan({incoming: [rawRun], ledger: {suppressed: {[H.healthHash(na
 assert.equal(blocked.upserts.length, 0);
 same(blocked.deleteIds, [iosId], 'hash suprimido não volta na leitura deste aparelho');
 const fromOtherDevice = plan({incoming: [], readOk: false, ledger: {suppressed: {[H.healthHash(nativeId)]: '2026-12-01'}}, existing: [stored]});
-assert.equal(fromOtherDevice.deleteIds.length, 0, 'o navegador não apaga um treino só porque o livro-razão local o suprimiu');
+assert.equal(fromOtherDevice.deleteIds.length, 0, 'sem leitura nativa o hash suprimido não apaga: o documento sai pela coleção workouts, e apagar aqui brigaria com o Desfazer');
 
 const custom = {...stored, title: 'Longão'};
 assert.equal(plan({incoming: [rawRun], existing: [{...custom, healthEdited: true}]}).upserts.length, 0, 'edição do usuário não é reescrita');
@@ -217,5 +217,269 @@ assert.match(source, /read: \['workouts'\]/);
 assert.match(source, /write: \[\]/);
 assert.match(source, /requestHistoryAccess: true/);
 assert.doesNotMatch(source, /saveSample|NSHealthUpdateUsageDescription|WRITE_/);
+assert.match(source, /meta\/health_ledger/);
+assert.match(source, /LEDGER_KEY = 'compasso:health-ledger'/);
 
-console.log('OK: tipo, deduplicação, fuso, data local e id health-{plataforma}-{hash}.');
+function memoryStorage(initial) {
+  const data = Object.assign({}, initial);
+  return {
+    getItem(key) { return Object.prototype.hasOwnProperty.call(data, key) ? data[key] : null; },
+    setItem(key, value) { data[key] = String(value); },
+    removeItem(key) { delete data[key]; }
+  };
+}
+function fakeDocs(seed) {
+  const docs = {};
+  for (const [path, data] of Object.entries(seed || {})) docs[path] = JSON.parse(JSON.stringify(data));
+  const subs = new Map();
+  function emit(path) {
+    const set = subs.get(path);
+    if (!set) return;
+    const data = docs[path];
+    const snap = {
+      id: path.split('/').pop(),
+      exists: data !== undefined,
+      data: () => data === undefined ? undefined : JSON.parse(JSON.stringify(data))
+    };
+    for (const cb of [...set]) cb(snap);
+  }
+  return {
+    docs,
+    emit,
+    api: {
+      doc(path) {
+        return {
+          set(data) {
+            docs[path] = JSON.parse(JSON.stringify(data));
+            emit(path);
+            return Promise.resolve();
+          },
+          delete() {
+            delete docs[path];
+            emit(path);
+            return Promise.resolve();
+          },
+          onSnapshot(cb) {
+            if (!subs.has(path)) subs.set(path, new Set());
+            subs.get(path).add(cb);
+            queueMicrotask(() => emit(path));
+            return () => subs.get(path).delete(cb);
+          }
+        };
+      }
+    }
+  };
+}
+function boot(options) {
+  options = options || {};
+  const workouts = (options.workouts || []).map(w => JSON.parse(JSON.stringify(w)));
+  const puts = [];
+  const dels = [];
+  const toasts = [];
+  const local = {};
+  if (options.connected) {
+    local['compasso:health-link'] = JSON.stringify({
+      connected: true, platform: 'ios', consentedAt: '2026-12-01T00:00:00.000Z',
+      lastSync: '', historyAccess: null, lastError: ''
+    });
+  }
+  const store = memoryStorage(local);
+  const cloud = fakeDocs(options.cloud);
+  const A = {};
+  const plugins = {
+    isNativePlatform: () => !!options.native,
+    getPlatform: () => options.native ? 'ios' : 'web',
+    registerPlugin(name) {
+      if (name !== 'Health') return {addListener() {}};
+      return {
+        queryWorkouts() {
+          const result = options.query ? options.query() : {workouts: [], anchor: ''};
+          return Promise.resolve(result);
+        }
+      };
+    }
+  };
+  const api = load({
+    localStorage: store,
+    A,
+    S: {workouts},
+    db: cloud.api,
+    del(col, id) {
+      dels.push([col, id]);
+      if (col !== 'workouts') return;
+      const i = workouts.findIndex(w => w.id === id);
+      if (i >= 0) workouts.splice(i, 1);
+    },
+    put(col, id, data) {
+      puts.push({col, id, data});
+      if (col !== 'workouts') return;
+      const rec = Object.assign({id}, data);
+      const i = workouts.findIndex(w => w.id === id);
+      if (i >= 0) workouts[i] = rec; else workouts.push(rec);
+    },
+    toast(message, action) { toasts.push({message, action}); },
+    today: () => options.today || '2026-12-18',
+    Capacitor: options.native ? plugins : undefined
+  });
+  return {api, A, store, cloud, workouts, puts, dels, toasts};
+}
+function ledgerOf(store) {
+  return JSON.parse(store.getItem('compasso:health-ledger') || 'null');
+}
+async function flush() {
+  for (let i = 0; i < 40; i++) await new Promise(resolve => setTimeout(resolve, 0));
+}
+const day = '2026-12-18';
+const hash = H.healthHash(nativeId);
+const hashB = H.healthHash('other-device-workout');
+const healthWorkout = JSON.parse(JSON.stringify(stored));
+
+await (async function () {
+  const web = boot({workouts: [healthWorkout]});
+  assert.equal(web.store.getItem('compasso:health-ledger'), null);
+  web.A['w-del']({id: iosId});
+  const webLedger = ledgerOf(web.store);
+  assert.equal(webLedger.suppressed[hash], day, 'apagar no navegador grava o hash no cache local');
+  assert.equal(web.cloud.docs['meta/health_ledger'].suppressed[hash], day, 'apagar no navegador grava o hash em meta/health_ledger');
+  assert.deepEqual(Object.keys(web.cloud.docs), ['meta/health_ledger'], 'o livro-razão não entra na coleção workouts');
+  assert.equal(web.puts.length, 0);
+
+  const beforePhone = JSON.parse(JSON.stringify(web.cloud.docs['meta/health_ledger']));
+  const phone = boot({
+    native: true,
+    connected: true,
+    workouts: [healthWorkout],
+    cloud: {'meta/health_ledger': beforePhone},
+    query: () => ({workouts: [rawRun], anchor: ''})
+  });
+  assert.equal(phone.store.getItem('compasso:health-ledger'), null, 'reinstalação começa sem cache local');
+  phone.api.onDataReady();
+  await flush();
+  const phoneLedger = ledgerOf(phone.store);
+  assert.equal(phoneLedger.suppressed[hash], day, 'o telefone absorve o livro-razão da nuvem');
+  assert.equal(phone.puts.some(row => row.col === 'workouts' && row.id === iosId), false, 'a sincronização nativa não reimporta o treino apagado');
+  assert.equal(phone.dels.some(row => row[0] === 'workouts' && row[1] === iosId), true, 'a cópia obsoleta sai na leitura nativa');
+  const blockedPhone = phone.api.planImport({
+    platform: 'ios', timeZone: zone, today: day, windowDays: 90, stravaConnected: false, readOk: true,
+    ledger: {suppressed: phoneLedger.suppressed}, existing: [healthWorkout], incoming: [rawRun]
+  });
+  assert.equal(blockedPhone.upserts.length, 0);
+  assert.equal(blockedPhone.deleteIds.includes(iosId), true);
+
+  const reinstall = boot({
+    cloud: {'meta/health_ledger': {suppressed: {[hash]: '2026-12-01'}}}
+  });
+  assert.equal(reinstall.store.getItem('compasso:health-ledger'), null);
+  const cloudBefore = JSON.stringify(reinstall.cloud.docs);
+  const once = reinstall.api.planImport({
+    platform: 'ios', timeZone: zone, today: day, windowDays: 90, stravaConnected: false, readOk: true,
+    ledger: {suppressed: {}}, existing: [healthWorkout], incoming: [rawRun]
+  });
+  const twice = reinstall.api.planImport({
+    platform: 'ios', timeZone: zone, today: day, windowDays: 90, stravaConnected: false, readOk: true,
+    ledger: {suppressed: {}}, existing: [healthWorkout], incoming: [rawRun]
+  });
+  same(once, twice, 'planImport continua puro');
+  assert.equal(once.upserts.length, 0);
+  assert.equal(once.deleteIds.length, 0, 'sem o livro-razão o treino igual que já está guardado permanece');
+  assert.equal(JSON.stringify(reinstall.cloud.docs), cloudBefore, 'planImport não grava na nuvem');
+  assert.equal(reinstall.store.getItem('compasso:health-ledger'), null, 'planImport não grava no cache');
+  const ordered = boot({
+    cloud: {'meta/health_ledger': {suppressed: {[hash]: '2026-12-01'}}},
+    workouts: [healthWorkout]
+  });
+  ordered.api.onWorkouts();
+  ordered.api.onDataReady();
+  await flush();
+  assert.equal(ordered.cloud.docs['meta/health_ledger'].suppressed[hash], '2026-12-01', 'reconciliar antes do snapshot não apaga o livro-razão remoto');
+  assert.equal(ledgerOf(ordered.store).suppressed[hash], '2026-12-01');
+
+  reinstall.api.onDataReady();
+  await flush();
+  const restored = ledgerOf(reinstall.store);
+  assert.equal(restored.suppressed[hash], '2026-12-01', 'localStorage vazio com a nuvem preenchida continua suprimindo');
+  const stillOut = reinstall.api.planImport({
+    platform: 'ios', timeZone: zone, today: day, windowDays: 90, stravaConnected: false, readOk: true,
+    ledger: {suppressed: restored.suppressed}, existing: [healthWorkout], incoming: [rawRun]
+  });
+  assert.equal(stillOut.upserts.length, 0);
+  assert.equal(stillOut.deleteIds.includes(iosId), true);
+
+  const undo = boot({workouts: [healthWorkout]});
+  undo.api.onDataReady();
+  await flush();
+  undo.A['w-del']({id: iosId});
+  assert.equal(ledgerOf(undo.store).suppressed[hash], day);
+  assert.equal(undo.cloud.docs['meta/health_ledger'].suppressed[hash], day);
+  const toast = undo.toasts[undo.toasts.length - 1];
+  assert.equal(toast.action.label, 'Desfazer');
+  toast.action.fn();
+  assert.equal(ledgerOf(undo.store).suppressed[hash], undefined, 'Desfazer tira o hash do cache');
+  assert.equal(undo.cloud.docs['meta/health_ledger'].suppressed[hash], undefined, 'Desfazer tira o hash da nuvem');
+  assert.equal(undo.puts.some(row => row.id === iosId), true, 'Desfazer devolve o treino');
+  const stale = JSON.parse(JSON.stringify(undo.cloud.docs['meta/health_ledger']));
+  stale.suppressed = {[hash]: day};
+  if (Array.isArray(stale.ops)) stale.ops = stale.ops.filter(op => op.k !== 'u');
+  undo.cloud.docs['meta/health_ledger'] = stale;
+  undo.cloud.emit('meta/health_ledger');
+  await flush();
+  assert.equal(ledgerOf(undo.store).suppressed[hash], undefined, 'um snapshot atrasado não ressuprime durante o Desfazer');
+  assert.equal(undo.cloud.docs['meta/health_ledger'].suppressed[hash], undefined);
+  undo.A['w-del']({id: iosId});
+  assert.equal(ledgerOf(undo.store).suppressed[hash], day, 'apagar de novo depois do Desfazer suprime outra vez');
+  assert.equal(undo.cloud.docs['meta/health_ledger'].suppressed[hash], day);
+
+  const merge = boot({workouts: [healthWorkout]});
+  merge.api.onDataReady();
+  await flush();
+  merge.A['w-del']({id: iosId});
+  merge.cloud.docs['meta/health_ledger'] = {suppressed: {[hashB]: '2026-12-02'}};
+  merge.cloud.emit('meta/health_ledger');
+  await flush();
+  assert.equal(ledgerOf(merge.store).suppressed[hash], day, 'a mescla conserva o hash local');
+  assert.equal(ledgerOf(merge.store).suppressed[hashB], '2026-12-02', 'a mescla absorve o hash remoto');
+  assert.equal(merge.cloud.docs['meta/health_ledger'].suppressed[hash], day);
+  assert.equal(merge.cloud.docs['meta/health_ledger'].suppressed[hashB], '2026-12-02');
+
+  let releaseQuery;
+  const waiting = new Promise(resolve => { releaseQuery = resolve; });
+  const concurrent = boot({
+    native: true,
+    connected: true,
+    workouts: [healthWorkout],
+    query: () => waiting.then(() => ({workouts: [rawRun], anchor: ''}))
+  });
+  concurrent.api.onDataReady();
+  await flush();
+  concurrent.A['w-del']({id: iosId});
+  concurrent.toasts[concurrent.toasts.length - 1].action.fn();
+  const delsAtUndo = concurrent.dels.filter(row => row[1] === iosId).length;
+  releaseQuery();
+  await flush();
+  assert.equal(ledgerOf(concurrent.store).suppressed[hash], undefined, 'a sincronização em curso não devolve o hash desfeito');
+  assert.equal((concurrent.cloud.docs['meta/health_ledger'] || {suppressed: {}}).suppressed[hash], undefined);
+  assert.equal(concurrent.dels.filter(row => row[1] === iosId).length, delsAtUndo, 'a sincronização em curso não apaga de novo o treino desfeito');
+  assert.equal(concurrent.workouts.some(w => w.id === iosId), true, 'o treino desfeito continua depois da sincronização');
+
+  const purge = boot({workouts: [healthWorkout]});
+  purge.api.onDataReady();
+  await flush();
+  purge.A['w-del']({id: iosId});
+  assert.equal(ledgerOf(purge.store).suppressed[hash], day);
+  purge.A['health-keep']();
+  assert.equal(ledgerOf(purge.store).suppressed[hash], day, 'manter os treinos não limpa o livro-razão');
+  assert.equal(purge.cloud.docs['meta/health_ledger'].suppressed[hash], day);
+  const beforePurge = JSON.parse(JSON.stringify(purge.cloud.docs['meta/health_ledger']));
+  purge.workouts.push(JSON.parse(JSON.stringify(healthWorkout)));
+  purge.A['health-purge']();
+  assert.deepEqual(ledgerOf(purge.store).suppressed, {}, 'a purga limpa o cache');
+  assert.deepEqual(purge.cloud.docs['meta/health_ledger'].suppressed, {}, 'a purga limpa a nuvem');
+  assert.equal(purge.workouts.some(w => w.id === iosId), false, 'a purga apaga os treinos importados');
+  purge.cloud.docs['meta/health_ledger'] = beforePurge;
+  purge.cloud.emit('meta/health_ledger');
+  await flush();
+  assert.deepEqual(ledgerOf(purge.store).suppressed, {}, 'um snapshot anterior à purga não restaura o livro-razão');
+  assert.deepEqual(purge.cloud.docs['meta/health_ledger'].suppressed, {});
+})();
+
+console.log('OK: tipo, deduplicação, fuso, data local, id health-{plataforma}-{hash} e livro-razão na nuvem.');

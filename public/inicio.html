@@ -17,7 +17,7 @@
 <meta name="twitter:description" content="Hábitos, metas, tarefas, agenda e treinos num só lugar.">
 <link rel="apple-touch-icon" href="apple-touch-icon.png">
 <title>Orbit</title>
-<link rel="stylesheet" href="inicio.css?b=1796900000">
+<link rel="stylesheet" href="inicio.css?b=1797553000">
 </head>
 <body>
 <main id="stage" aria-live="polite">
@@ -107,6 +107,18 @@
   </nav>
 
   <button class="cta" id="cta" type="button">Próximo</button>
+
+  <details class="pw" id="pw">
+    <summary>Entrar com senha</summary>
+    <form id="pw-f" autocomplete="on" novalidate>
+      <label class="acc-l" for="pw-mail">E-mail</label>
+      <input class="acc-in" id="pw-mail" name="email" type="email" inputmode="email" autocomplete="email" autocapitalize="off" spellcheck="false" enterkeyhint="next">
+      <label class="acc-l" for="pw-pass">Senha</label>
+      <input class="acc-in" id="pw-pass" name="password" type="password" autocomplete="current-password" enterkeyhint="go">
+      <button class="acc-btn" id="pw-go" type="submit">Entrar</button>
+      <p class="pw-m" id="pw-m" role="status" aria-live="polite"></p>
+    </form>
+  </details>
 </main>
 <!-- Nova área / Editar área: a folha do app, fora do quadro escalado (px reais) -->
 <div class="modal" id="amodal" hidden>
@@ -115,6 +127,6 @@
 <script>window.COMPASSO_INICIO=true</script>
 <script src="compasso-areas.js?b=1796400000"></script>
 <script src="compasso-motion.js?b=1796100000"></script>
-<script src="inicio.js?b=1796900200"></script>
+<script src="inicio.js?b=1797553100"></script>
 </body>
 </html>

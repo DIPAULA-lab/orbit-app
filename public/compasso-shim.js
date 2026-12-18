@@ -625,6 +625,12 @@
      e pede o código de acesso no último passo. Num aparelho que já fez a trilha, ela abre direto nesse passo.
      O pedido do link é feito aqui, com as mesmas regras da tela de login; "Colar o link do e-mail" (app
      instalado) passa para a tela de login, que tem essa opção. */
+  function passwordLoginFailure(error) {
+    const code = `${error && (error.code || '')} ${error && (error.message || '')} ${error && (error.status || '')}`;
+    if (/rate|limit|too many|429/i.test(code)) return 'Muitas tentativas. Aguarde um pouco e tente de novo.';
+    if (/fetch|network|timeout|offline|econn|enotfound|load failed/i.test(code)) return 'Sem conexão. Confira sua internet e tente de novo.';
+    return 'E-mail ou senha incorretos.';
+  }
   function inicioOverlay(sb) {
     return new Promise(resolve => {
       let feito = false; try { feito = localStorage.getItem('compasso:inicio:feito') === '1'; } catch {}
@@ -656,6 +662,18 @@
             try { localStorage.removeItem('compasso:inicio:codigo'); } catch {}
             reply(e.data.id, { ok: true });
           } catch { reply(e.data.id, { ok: false, message: 'Sem conexão. Confira sua internet\ne tente de novo.' }); }
+          return;
+        }
+        if (e.data.type === 'compasso-inicio:senha') {
+          const email = String(e.data.email || '').trim().slice(0, 254);
+          const password = String(e.data.password ?? '');
+          if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email) || !password || password.length > 1024) return reply(e.data.id, { ok: false, message: 'E-mail ou senha incorretos.' });
+          try {
+            const { data, error } = await sb.auth.signInWithPassword({ email, password });
+            if (error || !data.session) return reply(e.data.id, { ok: false, message: passwordLoginFailure(error) });
+            reply(e.data.id, { ok: true });
+            if (!finished) { close(); resolve(data.session); }
+          } catch { reply(e.data.id, { ok: false, message: 'Sem conexão. Confira sua internet e tente de novo.' }); }
           return;
         }
         if (e.data.type !== 'compasso-inicio:enviar') return;
@@ -693,7 +711,8 @@
           <button class="btn primary" type="submit" style="justify-content:center;padding:10px">Entrar</button>
         </form>
         <button class="btn ghost" id="lg-change" hidden type="button" style="justify-content:center;margin-top:12px;width:100%">Trocar e-mail</button>
-        ${otp?'':`<details style="margin-top:16px;font-size:13px"><summary>Entrar com o link recebido no e-mail</summary><p style="color:var(--ink-3)">Se o link abrir no Safari em vez deste aplicativo, peça um novo link, mantenha-o pressionado no e-mail, escolha Copiar Link e cole aqui sem abri-lo.</p><form id="lg-link-form" style="display:grid;gap:10px"><label for="lg-link">Link de acesso do Orbit</label><input id="lg-link" type="url" required autocomplete="off" autocapitalize="none" spellcheck="false" placeholder="Cole aqui o link do e-mail"><button type="submit" class="btn primary">Entrar neste aplicativo</button></form></details>`}
+        ${otp?'':`<details id="lg-paste" style="margin-top:16px;font-size:13px"><summary>Entrar com o link recebido no e-mail</summary><p style="color:var(--ink-3)">Se o link abrir no Safari em vez deste aplicativo, peça um novo link, mantenha-o pressionado no e-mail, escolha Copiar Link e cole aqui sem abri-lo.</p><form id="lg-link-form" style="display:grid;gap:10px"><label for="lg-link">Link de acesso do Orbit</label><input id="lg-link" type="url" required autocomplete="off" autocapitalize="none" spellcheck="false" placeholder="Cole aqui o link do e-mail"><button type="submit" class="btn primary">Entrar neste aplicativo</button></form></details>`}
+        <details id="lg-senha" style="margin-top:16px;font-size:13px"><summary>Entrar com senha</summary><form id="lg-pw" style="display:grid;gap:10px" autocomplete="on" novalidate><label for="lg-pe">E-mail</label><input id="lg-pe" name="email" type="email" autocomplete="email" autocapitalize="none" spellcheck="false" placeholder="seu@email.com"><label for="lg-pp">Senha</label><input id="lg-pp" name="password" type="password" autocomplete="current-password"><button class="btn primary" type="submit" style="justify-content:center;padding:10px">Entrar</button></form></details>
         <p id="lg-m" role="status" aria-live="polite" style="margin:12px 0 0;font-size:13px;color:var(--ink-3)"></p>`);
       const $ = s => o.querySelector(s); const msg = t => { $('#lg-m').textContent = t; };
       let email = '', timer = null, finished = false;
@@ -755,8 +774,21 @@
           done(data.session);
         }catch {button.disabled=false;msg('Esse link não é válido ou já foi usado. Peça um novo e copie-o do e-mail sem abrir.');}
       });
+      $('#lg-pw').addEventListener('submit', async ev => {
+        ev.preventDefault();
+        const button = $('#lg-pw button[type="submit"]');
+        const email = $('#lg-pe').value.trim();
+        const password = $('#lg-pp').value;
+        if (!email || !password) return msg('Informe o e-mail e a senha.');
+        button.disabled = true; msg('Entrando…');
+        try {
+          const { data, error } = await sb.auth.signInWithPassword({ email, password });
+          if (error || !data.session) { button.disabled = false; return msg(passwordLoginFailure(error)); }
+          done(data.session);
+        } catch { button.disabled = false; msg('Sem conexão. Confira sua internet e tente de novo.'); }
+      });
       if (opts.email) $('#lg-e').value = opts.email;
-      const pasteBox = !otp && opts.colar && o.querySelector('details');
+      const pasteBox = !otp && opts.colar && $('#lg-paste');
       if (pasteBox) { pasteBox.open = true; $('#lg-link').focus(); } else $('#lg-e').focus();
     });
   }
