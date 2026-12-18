@@ -1,7 +1,7 @@
 // Lógica pura da integração de saúde: tipo → hábito, deduplicação com o Strava,
 // fuso e data local, e o id health-{plataforma}-{hash}.
 import {createHash} from 'node:crypto';
-import {readFileSync} from 'node:fs';
+import {existsSync, readFileSync} from 'node:fs';
 import assert from 'node:assert/strict';
 import vm from 'node:vm';
 
@@ -156,14 +156,18 @@ const localStrava = {...utcClock, date: '2026-12-07', startTime: '23:30'};
 assert.equal(plan({incoming: [midnight], existing: [localStrava]}).upserts.length, 0);
 
 const fromStrava = {workoutType: 'running', duration: 1200, startDate: '2026-12-08T15:00:00.000Z', platformId: 'dup', sourceId: 'com.strava.android', sourceName: 'Strava'};
-assert.equal(plan({incoming: [fromStrava], stravaConnected: true}).upserts.length, 0, 'fonte Strava ignorada com o Strava conectado');
-assert.equal(plan({incoming: [fromStrava], stravaConnected: false}).upserts.length, 1, 'sem Strava conectado, a mesma fonte entra');
+assert.equal(plan({incoming: [fromStrava], stravaConnected: true}).upserts.length, 1, 'o cliente não sincroniza mais o Strava: a mesma fonte entra pela saúde');
+assert.equal(plan({incoming: [fromStrava], stravaConnected: false}).upserts.length, 1, 'sem conexão antiga, a mesma fonte entra');
 const keptId = H.healthDocId('ios', 'dup');
-const stillThere = plan({
-  incoming: [fromStrava], stravaConnected: true,
-  existing: [{id: keptId, source: 'health', type: 'run', title: 'Corrida', date: '2026-12-08', startTime: '12:00', durMin: 20, timeSec: 1200, sport: 'Running', healthPlatform: 'ios', exercises: [], notes: ''}]
-});
-assert.equal(stillThere.deleteIds.includes(keptId), false, 'ignorar a fonte não apaga o que já estava, enquanto não houver treino do Strava');
+const healthDup = {id: keptId, source: 'health', type: 'run', title: 'Corrida', date: '2026-12-08', startTime: '12:00', durMin: 20, timeSec: 1200, sport: 'Running', healthPlatform: 'ios', exercises: [], notes: ''};
+const stillThere = plan({incoming: [fromStrava], stravaConnected: true, existing: [healthDup]});
+assert.equal(stillThere.deleteIds.includes(keptId), false, 'sem treino do Strava já gravado, o registro de saúde fica');
+const storedStrava = {id: 'strava-13', source: 'strava', type: 'run', title: 'Meio-dia', date: '2026-12-08', startTime: '12:00', durMin: 20, timeSec: 1200, sport: 'Run'};
+const deduped = plan({incoming: [fromStrava], existing: [storedStrava, healthDup]});
+assert.equal(deduped.upserts.length, 0, 'a sessão já gravada pelo Strava não vira outro treino');
+assert.equal(deduped.deleteIds.includes(keptId), true, 'a cópia de saúde da mesma sessão sai');
+assert.equal(deduped.deleteIds.includes('strava-13'), false, 'o treino do Strava não é apagado');
+assert.equal(plan({incoming: [], existing: [strava, stored], readOk: true}).deleteIds.includes('strava-9'), false);
 
 const old = {id: H.healthDocId('ios', 'old'), source: 'health', type: 'walk', title: 'Caminhada', date: '2026-11-08', startTime: '08:00', durMin: 20, timeSec: 1200, sport: 'Walking', healthPlatform: 'ios', exercises: [], notes: ''};
 const edge = {...old, id: H.healthDocId('ios', 'edge'), date: '2026-11-09'};
@@ -188,35 +192,113 @@ assert.equal(fromOtherDevice.deleteIds.length, 0, 'sem leitura nativa o hash sup
 const custom = {...stored, title: 'Longão'};
 assert.equal(plan({incoming: [rawRun], existing: [{...custom, healthEdited: true}]}).upserts.length, 0, 'edição do usuário não é reescrita');
 
-assert.equal(H.CONSENT_IOS.includes('não os usa para publicidade'), true);
-assert.equal(H.CONSENT_IOS.includes('Supabase'), true);
-assert.equal(H.CONSENT_ANDROID.includes('Health Connect'), true);
-assert.equal(H.CONSENT_ANDROID.includes('apagar os dados importados'), true);
+assert.equal(H.IOS_HEALTH_NAME, 'app Saúde');
+assert.equal(H.ANDROID_HEALTH_NAME, 'Conexão Saúde');
+assert.equal(H.PRIVACY_POLICY_URL, 'privacidade.html');
 assert.equal(load().settingsSection(), '', 'na web a seção não existe');
-const iosUi = H.settingsMarkup({native: 'ios', availability: {available: true}, link: {connected: false}, busy: false, msg: ''});
-assert.match(iosUi, /Provisório, pendente do Designer/);
+const ui = (over) => H.settingsMarkup(Object.assign({
+  native: 'ios', availability: {available: true}, busy: false, workouts: [],
+  timeZone: zone, today, link: {connected: false}
+}, over));
+const iosUi = ui({});
 assert.match(iosUi, /data-act="health-open"/);
-assert.doesNotMatch(iosUi, /<style|#[0-9a-f]{3,8}/i);
-const androidUi = H.settingsMarkup({native: 'android', availability: {available: false}, link: {connected: false}, busy: false, msg: ''});
-assert.match(androidUi, /play\.google\.com\/store\/apps\/details\?id=com\.google\.android\.apps\.healthdata/);
-const onUi = H.settingsMarkup({native: 'ios', availability: {available: true}, link: {connected: true, lastSync: '', historyAccess: null}, busy: false, msg: ''});
+assert.match(iosUi, />Treinos</);
+assert.match(iosUi, /app Saúde/);
+assert.match(iosUi, /desconectado/);
+assert.match(iosUi, /Marca hábitos e metas sozinho/);
+assert.match(iosUi, /apple-health-icon\.png/);
+assert.doesNotMatch(iosUi, /Provisório|Strava|Health Connect|Saúde Connect|<style|#[0-9a-f]{3,8}/i);
+const onUi = ui({link: {connected: true, lastSync: '2026-12-08T17:32:00.000Z', lastError: '', lastReadCount: 2, everRead: true, readConfirmed: true, permission: ''}});
+assert.match(onUi, /conectado/);
+assert.match(onUi, /Última sincronização: hoje, 14:32/);
 assert.match(onUi, /data-act="health-sync"/);
 assert.match(onUi, /data-act="health-disconnect"/);
-assert.match(H.consentMarkup('ios'), /O Orbit lê os seus treinos no app Saúde/);
-assert.match(H.consentMarkup('android'), /O Orbit lê os treinos que você registrou no Health Connect/);
-assert.match(H.disconnectMarkup(), /data-act="health-purge"/);
-assert.match(H.disconnectMarkup(), /data-act="health-keep"/);
+const yesterday = ui({link: {connected: true, lastSync: '2026-12-07T17:32:00.000Z', lastError: '', lastReadCount: 1, everRead: true, readConfirmed: true}});
+assert.match(yesterday, /Última sincronização: ontem, 14:32/);
+const empty = ui({link: {connected: true, lastSync: '2026-12-08T17:32:00.000Z', lastError: '', lastReadCount: 0, everRead: false, readConfirmed: true, permission: ''}});
+assert.match(empty, /sem treinos lidos/);
+assert.match(empty, /Confira o acesso nos ajustes/);
+assert.match(empty, /data-act="health-settings"/);
+function emptyLink(count, ever, confirmed) {
+  return {connected: true, lastSync: '2026-12-08T17:32:00.000Z', lastError: '', lastReadCount: count, everRead: ever, readConfirmed: confirmed, permission: ''};
+}
+assert.equal(H.showEmptyRead('ios', emptyLink(0, false, true), []), true);
+assert.equal(H.showEmptyRead('ios', emptyLink(0, true, true), []), false, 'já lemos um treino neste aparelho');
+assert.equal(H.showEmptyRead('ios', emptyLink(0, false, true), [{source: 'health', healthPlatform: 'ios'}]), false, 'a conta já tem treino desta plataforma');
+assert.equal(H.showEmptyRead('ios', emptyLink(0, false, false), []), false, 'o pedido ainda não foi apresentado');
+assert.equal(H.showEmptyRead('ios', Object.assign(emptyLink(0, false, true), {lastSync: ''}), []), false, 'a leitura ainda não concluiu');
+assert.equal(H.showEmptyRead('android', emptyLink(0, false, true), []), false, 'no Android a negação vem do plugin');
+const had = ui({link: emptyLink(0, true, true)});
+assert.match(had, /conectado/);
+assert.doesNotMatch(had, /sem treinos lidos/);
+const err = ui({link: {connected: true, lastError: 'sync', lastAttempt: '2026-12-08T17:32:00.000Z', lastReadCount: 0, everRead: false, readConfirmed: true}});
+assert.match(err, /· erro/);
+assert.match(err, /Última tentativa: hoje, 14:32/);
+assert.match(err, /Tentar de novo/);
+assert.doesNotMatch(err, /sem treinos lidos/);
+const androidUi = ui({native: 'android', availability: {available: false}, link: {connected: false}});
+assert.match(androidUi, /hc-row/);
+assert.match(androidUi, /Conexão Saúde/);
+assert.match(androidUi, /não instalada/);
+assert.match(androidUi, /Instale no Google Play para sincronizar seus treinos\./);
+assert.match(androidUi, /play\.google\.com\/store\/apps\/details\?id=com\.google\.android\.apps\.healthdata/);
+assert.match(androidUi, /health_connect_logo\.png/);
+assert.match(androidUi, /health_connect_logo_white\.png/);
+assert.doesNotMatch(androidUi, /Provisório|apple-health-icon/);
+const denied = ui({native: 'android', link: {connected: true, permission: 'denied', lastError: ''}});
+assert.match(denied, /Conexão Saúde/);
+assert.match(denied, /Sem permissão\. Libere nos ajustes\./);
+assert.match(denied, /health_connect_logo\.png/);
+assert.match(denied, /health_connect_logo_white\.png/);
+assert.doesNotMatch(denied, /· sem permissão|apple-health-icon/);
+assert.match(H.consentMarkup('ios'), /Os treinos do app Saúde marcam seus hábitos de treino e contam para as metas/);
+assert.match(H.consentMarkup('ios'), /Nada é usado para publicidade/);
+assert.match(H.consentMarkup('ios'), /Política de privacidade/);
+assert.match(H.consentMarkup('ios'), /data-act="health-dismiss"/);
+assert.match(H.consentMarkup('ios'), /data-act="health-consent"/);
+assert.match(H.consentMarkup('ios'), /apple-health-icon\.png/);
+assert.doesNotMatch(H.consentMarkup('ios'), /Supabase|Health Connect|Permitir acesso/);
+assert.match(H.consentMarkup('android'), /Os treinos da Conexão Saúde marcam seus hábitos/);
+assert.match(H.consentMarkup('android'), /health_connect_logo\.png/);
+assert.match(H.consentMarkup('android'), /Em seguida, o Android pede a sua permissão/);
+assert.match(H.disconnectMarkup('ios'), /Desconectar<br>o app Saúde\?/);
+assert.match(H.disconnectMarkup('ios'), /sheet-foot stack/);
+assert.match(H.disconnectMarkup('ios'), /data-act="health-keep"/);
+assert.match(H.disconnectMarkup('ios'), /data-act="health-purge"/);
+assert.match(H.disconnectMarkup('ios'), /data-act="health-back"/);
+assert.match(H.disconnectMarkup('ios'), /ajustes do iPhone/);
+assert.match(H.disconnectMarkup('android'), /Desconectar a<br>Conexão Saúde\?/);
+assert.match(H.disconnectMarkup('android'), /configurações da Conexão Saúde/);
+assert.equal(H.uiState({native: 'web'}), 'hidden');
+assert.equal(H.syncWhen('2026-12-08T17:32:00.000Z', today, zone), 'hoje, 14:32');
 
 assert.equal(html.includes('src="health-sync.js"'), true);
+assert.equal(html.includes('href="health-sync.css"'), true);
 assert.equal(html.includes('COMPASSO_HEALTH.settingsSection()'), true);
-assert.equal(html.includes('COMPASSO_HEALTH.afterStrava()'), true);
+assert.equal(html.includes('COMPASSO_HEALTH.afterStrava()'), false);
 assert.equal(html.includes('COMPASSO_HEALTH.onDataReady()'), true);
 assert.equal(html.includes('COMPASSO_HEALTH.markEdited(doc)'), true);
+assert.equal(html.includes('data-act="strava-sync"'), false);
+assert.equal(html.includes('Sincronizar Strava'), false);
+assert.equal(html.includes("mcp.callTool('Strava'"), false);
+assert.equal(html.includes('<b>Strava</b>'), false);
+assert.match(html, /\.toast\{[^}]*bottom:calc\(84px/);
+assert.match(html, /:root\[data-theme="dark"\]\{[^}]*--bad:#FF0049/);
+{
+  const render = html.slice(html.indexOf('function renderSettings'), html.indexOf('function localPanel'));
+  assert.ok(render.includes('COMPASSO_HEALTH.settingsSection()'));
+  assert.ok(render.indexOf('COMPASSO_HEALTH.settingsSection()') < render.indexOf('localPanel()'));
+}
 assert.equal(html.includes("read: ['workouts']"), false);
 assert.match(source, /read: \['workouts'\]/);
 assert.match(source, /write: \[\]/);
 assert.match(source, /requestHistoryAccess: true/);
 assert.doesNotMatch(source, /saveSample|NSHealthUpdateUsageDescription|WRITE_/);
+assert.equal(existsSync(new URL('../public/apple-health-icon.png', import.meta.url)), false, 'o ícone da Apple não entra no repositório');
+const logoHash = name => createHash('sha256').update(readFileSync(new URL('../public/' + name, import.meta.url))).digest('hex');
+assert.equal(logoHash('health_connect_logo.png'), 'f0a04c920d6871fe132d6d333bc7627b985ad8ec3242df0f4f54a1a13b9f000e');
+assert.equal(logoHash('health_connect_logo_white.png'), 'dd8808916076475436e012d75aea0bd021a76f059c7c2a81ea572be51d6f3b08');
+assert.match(read('../.gitignore'), /public\/apple-health-icon\.png/);
 assert.match(source, /meta\/health_ledger/);
 assert.match(source, /LEDGER_KEY = 'compasso:health-ledger'/);
 

@@ -66,7 +66,7 @@ function hubPageGoals(){
   const chips=types.length?`<div class="hb-chips" role="group" aria-label="Tipo de treino">${[['all','Todos'],...types.map(t=>[t,WT[t].n])].map(([t,l])=>`<button class="fchip" aria-pressed="${t===typ}" data-act="st-type" data-v="${t}">${t==='all'?'':`<i style="background:${cv(WT[t].g)}"></i>`}${l}</button>`).join('')}</div>`:'';
   return `<div class="hb-page" aria-label="Metas e treinos"${hubPageAttrs(2)}>
    <section class="card hb-goals">${rows||'<p class="hb-line">Nenhuma meta ativa. Use o + para criar uma.</p>'}</section>
-   <section class="card hb-wk">${types.length?`${chips}<div class="chart" data-chart="hubw" aria-label="Treinos por semana, últimas 12 semanas"></div>`:'<p class="hb-line">Os treinos aparecem aqui quando chegarem do Strava ou forem registrados.</p>'}</section></div>`;
+   <section class="card hb-wk">${types.length?`${chips}<div class="chart" data-chart="hubw" aria-label="Treinos por semana, últimas 12 semanas"></div>`:'<p class="hb-line">Os treinos aparecem aqui quando forem registrados.</p>'}</section></div>`;
 }
 function hubCard(k){
   const names=['Visão geral','Hábitos','Metas e treinos'];

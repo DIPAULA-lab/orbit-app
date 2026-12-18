@@ -4,5 +4,6 @@
     <string name="title_activity_main">Orbit</string>
     <string name="package_name">com.dipaula.orbit</string>
     <string name="custom_url_scheme">com.dipaula.orbit</string>
+    <!-- public/privacidade.html existe. A URL pública do Health Connect é esta. -->
     <string name="health_connect_privacy_policy_url">https://apporbit.com.br/privacidade</string>
 </resources>

@@ -23,7 +23,7 @@
 	<key>LSRequiresIPhoneOS</key>
 	<true/>
 	<key>NSHealthShareUsageDescription</key>
-	<string>O Orbit lê os seus treinos no app Saúde (tipo, data, horário e duração) para marcar automaticamente os hábitos de treino e contar para as suas metas. Esses treinos são sincronizados com a sua conta do Orbit na nuvem (Supabase), para que você os veja em todos os seus aparelhos. O Orbit não grava nada no app Saúde, não vende seus dados e não os usa para publicidade.</string>
+	<string>O Orbit lê os treinos do app Saúde (tipo, data, hora e duração) para marcar seus hábitos de treino e contar para as metas. Esses treinos são sincronizados com a sua conta do Orbit na nuvem. Você pode desconectar e apagar os treinos importados a qualquer momento, em Ajustes. Nada é usado para publicidade.</string>
 	<key>UIApplicationSceneManifest</key>
 	<dict>
 		<key>UIApplicationSupportsMultipleScenes</key>

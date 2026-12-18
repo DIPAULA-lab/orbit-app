@@ -29,5 +29,5 @@ android/build/
 android/app/build/
 android/local.properties
 
-# Marca oficial do app Saúde. Copiar na máquina de build; nunca versionar.
+# Ícone do app Saúde. A licença HealthKit não permite versionar nem servir o arquivo fora do app iOS.
 public/apple-health-icon.png
