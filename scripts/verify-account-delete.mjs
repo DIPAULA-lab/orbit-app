@@ -210,21 +210,62 @@ sandbox.window = sandbox;
 sandbox.globalThis = sandbox;
 vm.runInNewContext(browser, sandbox, {filename: 'account-delete.js'});
 const ui = sandbox.COMPASSO_ACCOUNT_DELETE;
-assert.equal(ui.PROVISIONAL, true);
+assert.equal(Object.prototype.hasOwnProperty.call(ui, 'PROVISIONAL'), false);
+assert.equal(/PROVIS[OÓ]RIO|data-provisional|Provisório, pendente do Designer|Não pode ser desfeita/i.test(browser), false);
 for (const [typed, email, expected] of cases) assert.equal(ui.confirmationAccepted(typed, email), expected);
+const warnings = {
+  server: 'Esta ação é irreversível. Apaga o banco e os backups deste computador, e também os dados deste navegador.',
+  local: 'Esta ação é irreversível. Apaga os hábitos, as tarefas, as metas, os treinos e a agenda salvos neste navegador.',
+  supabase: 'Esta ação é irreversível. Apaga os hábitos, as tarefas, as metas, os treinos, a agenda e a sessão desta conta, na nuvem e neste aparelho.',
+};
 for (const mode of ['supabase', 'server', 'local']) {
   const markup = ui.settingsMarkup({mode, email: ''});
-  assert.match(markup, /Provisório, pendente do Designer/);
-  assert.match(markup, /irreversível/);
-  assert.match(markup, /data-act="account-delete-open"/);
-  assert.match(markup, /data-provisional="account-delete"/);
+  assert.match(markup, /class="lbl">Conta</);
+  assert.match(markup, /class="recbox" data-account-delete/);
+  assert.equal(markup.includes('data-provisional'), false);
+  assert.equal(markup.includes('Provisório'), false);
+  assert.equal(markup.includes('Não pode ser desfeita'), false);
+  assert.match(markup, /font-size:14px;font-weight:600;color:var\(--ink\);margin:0">Excluir conta</);
+  assert.match(markup, /class="muted small" style="margin:0">/);
+  assert.equal((markup.match(/irreversível/g) || []).length, 1);
+  assert.equal(markup.includes(warnings[mode]), true);
+  assert.match(markup, /class="btn small danger" data-act="account-delete-open" style="min-height:44px;min-width:44px">Excluir conta</);
   assert.equal(markup.includes('<style'), false);
 }
-assert.match(ui.confirmMarkup({mode: 'supabase', email: 'a<b@c.com'}), /a&lt;b@c.com/);
-assert.match(ui.confirmMarkup({mode: 'supabase', email: ''}), /e-mail/);
+const cloudSheet = ui.confirmMarkup({mode: 'supabase', email: 'a<b@c.com'});
+assert.match(cloudSheet, /<h2>Excluir conta\?<\/h2>/);
+assert.match(cloudSheet, /id="account-delete-warn" style="margin:0;font-size:15px;line-height:1.4;color:var\(--ink\)"/);
+assert.match(cloudSheet, /Conta: <b>a&lt;b@c\.com<\/b>/);
+assert.match(cloudSheet, /Digite EXCLUIR ou o e-mail da conta para confirmar/);
+assert.match(cloudSheet, /id="f-account-delete"[^>]*placeholder="EXCLUIR"[^>]*aria-describedby="account-delete-warn" style="font-size:17px"/);
+assert.ok(Number((cloudSheet.match(/id="f-account-delete"[^>]*font-size:(\d+)px/) || [])[1]) >= 16);
+assert.match(cloudSheet, /class="sheet-foot stack"/);
+assert.match(cloudSheet, /id="account-delete-go"[^>]*style="width:100%;min-height:52px;justify-content:center;border-radius:26px">Excluir conta permanentemente/);
+assert.match(cloudSheet, /class="btn ghost" data-act="settings" style="width:100%;min-height:52px;justify-content:center;font-weight:700">Cancelar/);
+const foot = cloudSheet.slice(cloudSheet.indexOf('sheet-foot'));
+assert.ok(foot.indexOf('account-delete-go') < foot.indexOf('Cancelar'));
+assert.equal(cloudSheet.includes('Provisório'), false);
+assert.equal(cloudSheet.includes('Não pode ser desfeita'), false);
+const cloudEmpty = ui.confirmMarkup({mode: 'supabase', email: ''});
+assert.match(cloudEmpty, /e-mail/);
+assert.equal(cloudEmpty.includes('Conta:'), false);
 assert.equal(ui.confirmMarkup({mode: 'server', email: 'a@b.c'}).includes('e-mail'), false);
-assert.match(ui.doneMarkup(), /Conta excluída/);
-assert.match(ui.doneMarkup(), /id="account-deleted-close"/);
+assert.match(ui.confirmMarkup({mode: 'local', email: 'a@b.c'}), /Digite EXCLUIR para confirmar/);
+assert.equal(ui.confirmMarkup({mode: 'local', email: 'a@b.c'}).includes('e-mail'), false);
+assert.equal(ui.confirmMarkup({mode: 'local', email: 'a@b.c'}).includes('Conta:'), false);
+const doneCloud = ui.doneMarkup({mode: 'supabase'});
+assert.match(doneCloud, /<h2>Conta excluída<\/h2>/);
+assert.match(doneCloud, /Sua conta e os dados deste aparelho foram apagados\./);
+assert.match(doneCloud, /background:var\(--bg\);color:var\(--ink\);padding:24px/);
+assert.match(doneCloud, /color:var\(--ink-3\)/);
+assert.match(doneCloud, /id="account-deleted-close"[^>]*style="width:100%;min-height:52px;border-radius:26px;justify-content:center">Fechar/);
+for (const mode of ['local', 'server']) {
+  const done = ui.doneMarkup({mode});
+  assert.match(done, /Os dados deste aparelho foram apagados\./);
+  assert.equal(done.includes('Sua conta e os dados'), false);
+}
+assert.match(browser, /classList\.toggle\('armed'/);
+assert.match(browser, /showDone\(current\)/);
 
 const cleared = [];
 const storage = {cleared: false, clear() { this.cleared = true; cleared.push('localStorage'); }};
@@ -261,7 +302,7 @@ assert.equal(hits.length, 1);
 assert.match(hits[0].text, /<script src="account-delete.js"><\/script>/);
 assert.equal(html.includes('account-delete-open'), false);
 assert.equal(html.includes('data-account-delete'), false);
-assert.match(browser, /PROVISÓRIO/);
+assert.equal(html.includes('data-provisional'), false);
 
 const migration = read('../supabase/migrations/20261208223000_account_delete_cascade.sql');
 assert.match(migration, /_user_id_fkey/);

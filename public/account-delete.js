@@ -1,5 +1,4 @@
-/* PROVISÓRIO — pendente do Designer.
-   Exclusão de conta (Apple 5.1.1(v)). Reusa o modal, os botões e as caixas de Ajustes.
+/* Exclusão de conta (Apple 5.1.1(v)). Reusa o modal, os botões e as caixas de Ajustes.
    A frase de confirmação é a mesma de supabase/functions/compasso-cloud/account-delete.mjs. */
 (function () {
   'use strict';
@@ -39,10 +38,10 @@
   function settingsMarkup(current) {
     current = current || {mode: 'supabase', email: ''};
     return '<div class="lbl">Conta</div>'
-      + '<div class="recbox" data-account-delete data-provisional="account-delete">'
-      + '<p class="muted small" style="margin:0">Provisório, pendente do Designer.</p>'
-      + '<p class="muted small" style="margin:0">' + he(warning(current)) + ' Não pode ser desfeita.</p>'
-      + '<div class="actions"><button type="button" class="btn small" data-act="account-delete-open">Excluir conta</button></div>'
+      + '<div class="recbox" data-account-delete>'
+      + '<p style="font-size:14px;font-weight:600;color:var(--ink);margin:0">Excluir conta</p>'
+      + '<p class="muted small" style="margin:0">' + he(warning(current)) + '</p>'
+      + '<div class="actions"><button type="button" class="btn small danger" data-act="account-delete-open" style="min-height:44px;min-width:44px">Excluir conta</button></div>'
       + '</div>';
   }
 
@@ -50,25 +49,29 @@
     current = current || {mode: 'supabase', email: ''};
     const asksEmail = current.mode === 'supabase';
     const label = asksEmail
-      ? 'Para confirmar, digite EXCLUIR ou o e-mail da conta.'
-      : 'Para confirmar, digite EXCLUIR.';
-    const shown = asksEmail && current.email ? '<p class="muted small" style="margin:0">Conta: ' + he(current.email) + '</p>' : '';
-    return '<h2>Excluir conta</h2>'
-      + '<p class="muted small" style="margin:0">Provisório, pendente do Designer.</p>'
-      + '<p id="account-delete-warn">' + he(warning(current)) + ' Não pode ser desfeita.</p>'
+      ? 'Digite EXCLUIR ou o e-mail da conta para confirmar'
+      : 'Digite EXCLUIR para confirmar';
+    const shown = asksEmail && current.email ? '<p class="muted small" style="margin:0">Conta: <b>' + he(current.email) + '</b></p>' : '';
+    const wide = 'width:100%;min-height:52px;justify-content:center';
+    return '<h2>Excluir conta?</h2>'
+      + '<p id="account-delete-warn" style="margin:0;font-size:15px;line-height:1.4;color:var(--ink)">' + he(warning(current)) + '</p>'
       + shown
       + '<div class="field"><label for="f-account-delete">' + label + '</label>'
-      + '<input id="f-account-delete" type="text" autocomplete="off" autocapitalize="none" spellcheck="false" aria-describedby="account-delete-warn"></div>'
-      + '<div class="sheet-foot"><div class="r">'
-      + '<button type="button" class="btn" data-act="settings">Voltar</button>'
-      + '<button type="button" class="btn danger" data-act="account-delete-confirm" id="account-delete-go">Excluir conta</button>'
-      + '</div></div>';
+      + '<input id="f-account-delete" type="text" autocomplete="off" autocapitalize="none" spellcheck="false" placeholder="EXCLUIR" aria-describedby="account-delete-warn" style="font-size:17px"></div>'
+      + '<div class="sheet-foot stack" style="flex-direction:column;align-items:stretch;gap:8px">'
+      + '<button type="button" class="btn danger" data-act="account-delete-confirm" id="account-delete-go" style="' + wide + ';border-radius:26px">Excluir conta permanentemente</button>'
+      + '<button type="button" class="btn ghost" data-act="settings" style="' + wide + ';font-weight:700">Cancelar</button>'
+      + '</div>';
   }
 
-  function doneMarkup() {
-    return '<section class="card" style="width:min(420px,100%)"><h2>Conta excluída</h2>'
-      + '<p>A exclusão foi concluída. Os dados deste aparelho foram apagados.</p>'
-      + '<button type="button" class="btn primary" id="account-deleted-close">Fechar</button></section>';
+  function doneMarkup(current) {
+    current = current || {mode: 'local', email: ''};
+    const text = current.mode === 'supabase'
+      ? 'Sua conta e os dados deste aparelho foram apagados.'
+      : 'Os dados deste aparelho foram apagados.';
+    return '<section class="card stack" style="width:min(420px,100%);background:var(--bg);color:var(--ink);padding:24px"><h2>Conta excluída</h2>'
+      + '<p style="margin:0;color:var(--ink-3)">' + text + '</p>'
+      + '<button type="button" class="btn primary" id="account-deleted-close" style="width:100%;min-height:52px;border-radius:26px;justify-content:center">Fechar</button></section>';
   }
 
   async function revokeGoogleToken(token, fetchImpl, log) {
@@ -160,7 +163,7 @@
       const remote = await local.account.deleteRemote(String(typed).trim(), googleAccessToken);
       if (remote == null) await revokeGoogleToken(googleAccessToken, fetch, function (code) { console.error(JSON.stringify({accountDelete: code})); });
       await wipeThisDevice();
-      showDone();
+      showDone(current);
     } catch (e) {
       busy = false;
       if (button && button.isConnected) button.disabled = false;
@@ -192,9 +195,10 @@
     }
   }
 
-  function showDone() {
+  function showDone(current) {
     if (!document.body) return;
-    document.body.innerHTML = '<main style="display:grid;place-items:center;min-height:100vh;padding:24px">' + doneMarkup() + '</main>';
+    const kept = Array.from(document.body.querySelectorAll('style, link[rel="stylesheet"]')).map(function (node) { return node.outerHTML; }).join('');
+    document.body.innerHTML = kept + '<main style="display:grid;place-items:center;min-height:100vh;padding:24px">' + doneMarkup(current) + '</main>';
     const button = document.getElementById('account-deleted-close');
     if (!button) return;
     button.addEventListener('click', function () { location.reload(); });
@@ -232,7 +236,6 @@
   }
 
   const api = {
-    PROVISIONAL: true,
     confirmationAccepted: confirmationAccepted,
     settingsMarkup: settingsMarkup,
     confirmMarkup: confirmMarkup,
