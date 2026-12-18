@@ -4,6 +4,8 @@
    Strava usa, para o autoW() marcar o hábito e contar na meta e na área.
    Só vão para a nuvem tipo, data local, hora e duração. Distância, calorias,
    frequência cardíaca, rota e o id nativo ficam de fora.
+   O hash de um treino apagado fica em meta/health_ledger (public.docs) e no
+   cache local, para o outro aparelho não importar de novo.
    As telas deste arquivo são PROVISÓRIAS, pendentes do Designer. */
 (function () {
   'use strict';
@@ -24,6 +26,7 @@
   const CONSENT_ANDROID = 'O Orbit lê os treinos que você registrou no Health Connect (tipo, data, horário e duração) para marcar automaticamente seus hábitos de treino e contar para suas metas. Esses treinos são sincronizados com a sua conta do Orbit na nuvem (Supabase), para que você os veja em todos os seus aparelhos. Você escolhe o que compartilhar e pode desconectar e apagar os dados importados a qualquer momento no Orbit. Os dados não são vendidos nem usados para publicidade.';
   const HEALTH_CONNECT_URL = 'https://play.google.com/store/apps/details?id=com.google.android.apps.healthdata';
   const LEDGER_KEY = 'compasso:health-ledger';
+  const LEDGER_DOC = 'meta/health_ledger';
   const LINK_KEY = 'compasso:health-link';
   const FIVE_MIN = 5 * 60 * 1000;
   const WINDOW_HISTORY = 90;
@@ -246,8 +249,9 @@
     for (const w of existing) {
       if (!w || w.source !== 'health') continue;
       const hash = hashFromId(w.id);
-      // O livro-razão é deste aparelho. Só a leitura nativa apaga por hash suprimido;
-      // no navegador, apagar aqui brigaria com o telefone, que pode reimportar.
+      // O livro-razão é da conta. Na leitura nativa, o hash suprimido não volta
+      // e a cópia obsoleta sai. Sem leitura, não apagamos por hash: o documento
+      // já sai pela coleção workouts, e apagar aqui brigaria com o Desfazer.
       if (readOk && hash && ledger.suppressed[hash]) { deleteIds.push(w.id); continue; }
       if (overlapsStrava(w)) { if (hash) ledger.suppressed[hash] = today; deleteIds.push(w.id); continue; }
       if (!readOk) continue;
@@ -259,7 +263,7 @@
     return {upserts, deleteIds: [...new Set(deleteIds)], ledger, windowStart};
   }
 
-  const state = {busy: false, booted: false, hooked: false, checking: false, availability: null, msg: '', lastAuto: 0, undo: {}};
+  const state = {busy: false, booted: false, hooked: false, checking: false, availability: null, msg: '', lastAuto: 0, undo: {}, watching: false, seenRemote: false, clock: 0, client: '', remoteKey: ''};
   let chain = Promise.resolve();
   function enqueue(fn) {
     const run = chain.then(fn, fn);
@@ -309,11 +313,160 @@
     if (!s) return;
     try { s.setItem(key, JSON.stringify(value)); } catch (e) {}
   }
+  function readSuppressed(v) {
+    const suppressed = {};
+    const src = v && v.suppressed && typeof v.suppressed === 'object' && !Array.isArray(v.suppressed) ? v.suppressed : {};
+    for (const hash of Object.keys(src)) {
+      const when = src[hash];
+      if (!/^[0-9a-f]{32}$/.test(hash) || typeof when !== 'string' || !when) continue;
+      suppressed[hash] = when;
+    }
+    return suppressed;
+  }
+  function validOp(op) {
+    if (!op || typeof op !== 'object') return false;
+    if (!Number.isInteger(op.n) || op.n < 0 || op.n > 1e15) return false;
+    if (typeof op.c !== 'string' || !op.c || op.c.length > 32) return false;
+    if (op.k !== 's' && op.k !== 'u' && op.k !== 'p') return false;
+    if (op.k === 'p') return true;
+    if (!/^[0-9a-f]{32}$/.test(op.h || '')) return false;
+    return op.k === 'u' || (typeof op.d === 'string' && !!op.d);
+  }
+  function canonicalize(op) {
+    const out = {n: op.n, c: op.c, k: op.k};
+    if (op.k !== 'p') out.h = op.h;
+    if (op.k === 's') out.d = op.d;
+    return out;
+  }
+  function opId(op) { return op.c + '\u0000' + op.n + '\u0000' + op.k + '\u0000' + (op.h || ''); }
+  function dedupe(ops) {
+    const map = new Map();
+    for (const op of ops || []) if (validOp(op) && !map.has(opId(op))) map.set(opId(op), canonicalize(op));
+    return [...map.values()];
+  }
+  function after(a, b) { return a.n > b.n || (a.n === b.n && a.c > b.c); }
+  function compact(ops) {
+    const list = dedupe(ops);
+    let purge = null;
+    for (const op of list) if (op.k === 'p' && (!purge || after(op, purge))) purge = op;
+    if (!purge) return list;
+    return list.filter(op => op === purge || after(op, purge));
+  }
+  function fold(ops) {
+    const sorted = compact(ops).slice().sort((a, b) => a.n - b.n || (a.c < b.c ? -1 : a.c > b.c ? 1 : 0) || (a.k === 'p') - (b.k === 'p'));
+    const suppressed = {};
+    for (const op of sorted) {
+      if (op.k === 'p') { for (const hash of Object.keys(suppressed)) delete suppressed[hash]; }
+      else if (op.k === 'u') delete suppressed[op.h];
+      else suppressed[op.h] = op.d;
+    }
+    return suppressed;
+  }
+  function opsKey(ops) {
+    return compact(ops).map(op => op.n + '\u0000' + op.c + '\u0000' + op.k + '\u0000' + (op.h || '') + '\u0000' + (op.d || '')).sort().join('\n');
+  }
+  function sameMap(a, b) {
+    const as = a || {}, bs = b || {};
+    const keys = Object.keys(as);
+    if (keys.length !== Object.keys(bs).length) return false;
+    return keys.every(key => as[key] === bs[key]);
+  }
+  function legacyOps(suppressed) {
+    return Object.keys(suppressed).sort().map(hash => ({n: 0, c: 'legacy', k: 's', h: hash, d: suppressed[hash]}));
+  }
+  function opsFromStored(v) {
+    if (v && Array.isArray(v.ops)) {
+      const ops = compact(dedupe(v.ops));
+      if (ops.length || !Object.keys(readSuppressed(v)).length) return ops;
+    }
+    return legacyOps(readSuppressed(v));
+  }
+  function clientId() {
+    if (!state.client) state.client = Math.floor(Math.random() * 0x100000000).toString(16).padStart(8, '0');
+    return state.client;
+  }
+  function touchClock(ops) {
+    for (const op of ops) if (op.n > state.clock) state.clock = op.n;
+  }
+  function makeOp(kind, hash, day) {
+    state.clock += 1;
+    const op = {n: state.clock, c: clientId(), k: kind};
+    if (kind !== 'p') op.h = hash;
+    if (kind === 's') op.d = day;
+    return op;
+  }
+  function ledgerRef() {
+    try {
+      if (typeof db === 'undefined' || !db || typeof db.doc !== 'function') return null;
+      return db.doc(LEDGER_DOC);
+    } catch (e) { return null; }
+  }
   function loadLedger() {
     const v = loadJson(LEDGER_KEY, function () { return {suppressed: {}}; });
-    return {suppressed: v.suppressed && typeof v.suppressed === 'object' ? v.suppressed : {}};
+    const ops = opsFromStored(v);
+    touchClock(ops);
+    return {suppressed: fold(ops), ops: ops};
   }
-  function saveLedger(ledger) { saveJson(LEDGER_KEY, {suppressed: ledger && ledger.suppressed || {}}); }
+  function saveLedger(ledger) {
+    saveJson(LEDGER_KEY, {suppressed: ledger && ledger.suppressed || {}, ops: ledger && ledger.ops || []});
+  }
+  function publishLedger(ledger) {
+    const ops = ledger && ledger.ops || [];
+    const key = opsKey(ops);
+    if (key === state.remoteKey) return;
+    const ref = ledgerRef();
+    if (!ref || typeof ref.set !== 'function') return;
+    state.remoteKey = key;
+    try {
+      const pending = ref.set({suppressed: ledger.suppressed || {}, ops: ops});
+      if (pending && typeof pending.then === 'function') pending.then(function () {}, function () { if (state.remoteKey === key) state.remoteKey = ''; });
+    } catch (e) { if (state.remoteKey === key) state.remoteKey = ''; }
+  }
+  function commitLedger(ops) {
+    const packed = compact(dedupe(ops));
+    touchClock(packed);
+    const ledger = {suppressed: fold(packed), ops: packed};
+    saveLedger(ledger);
+    publishLedger(ledger);
+    return ledger;
+  }
+  function snapshotBody(snap) {
+    if (!snap || snap.exists === false || typeof snap.data !== 'function') return null;
+    try {
+      const data = snap.data();
+      return data && typeof data === 'object' ? data : null;
+    } catch (e) { return null; }
+  }
+  function ingestRemote(snap, first) {
+    state.seenRemote = true;
+    const remoteOps = opsFromStored(snapshotBody(snap));
+    const local = loadLedger();
+    const ops = compact(dedupe(local.ops.concat(remoteOps)));
+    const merged = {suppressed: fold(ops), ops: ops};
+    const changed = !sameMap(local.suppressed, merged.suppressed);
+    if (changed || opsKey(local.ops) !== opsKey(ops)) saveLedger(merged);
+    const remoteKey = opsKey(remoteOps);
+    const mergedKey = opsKey(ops);
+    if (remoteKey !== mergedKey) { state.remoteKey = remoteKey; publishLedger(merged); }
+    else state.remoteKey = mergedKey;
+    if (changed) reconcileStored();
+    if (first && nativePlatform()) sync('open');
+  }
+  function watchLedger() {
+    if (state.watching) return true;
+    const ref = ledgerRef();
+    if (!ref || typeof ref.onSnapshot !== 'function') return false;
+    state.watching = true;
+    let opened = false;
+    try {
+      ref.onSnapshot(function (snap) {
+        const first = !opened;
+        opened = true;
+        try { ingestRemote(snap, first); } catch (e) {}
+      });
+    } catch (e) { state.watching = false; return false; }
+    return true;
+  }
   function loadLink() { return Object.assign(defaultLink(), loadJson(LINK_KEY, defaultLink)); }
   function saveLink(link) { saveJson(LINK_KEY, link); }
   function currentWorkouts() {
@@ -341,18 +494,26 @@
     try { rerenderSettings(); } catch (e) {}
   }
   function mergeLedger(planLedger, liveLedger) {
-    const suppressed = Object.assign({}, liveLedger && liveLedger.suppressed);
+    const liveOps = liveLedger && liveLedger.ops || [];
+    touchClock(liveOps);
+    const suppressed = fold(liveOps);
     const now = Date.now();
     for (const hash of Object.keys(state.undo)) if (state.undo[hash] < now) delete state.undo[hash];
+    const extra = [];
     for (const [hash, when] of Object.entries(planLedger && planLedger.suppressed || {})) {
       if (state.undo[hash]) continue;
-      if (!suppressed[hash]) suppressed[hash] = when;
+      if (!/^[0-9a-f]{32}$/.test(hash) || typeof when !== 'string' || !when) continue;
+      if (!suppressed[hash]) extra.push(makeOp('s', hash, when));
     }
-    return {suppressed};
+    const ops = compact(dedupe(liveOps.concat(extra)));
+    return {suppressed: fold(ops), ops: ops};
   }
   function applyPlan(plan) {
     const ledger = mergeLedger(plan.ledger, loadLedger());
     saveLedger(ledger);
+    // Antes do primeiro snapshot o cache pode estar vazio: publicar aqui
+    // apagaria o livro-razão que ainda vai chegar da nuvem.
+    if (state.seenRemote) publishLedger(ledger);
     const skip = new Set(Object.keys(state.undo).filter(h => state.undo[h] >= Date.now()));
     const deletes = plan.deleteIds.filter(id => !skip.has(hashFromId(id)));
     const drop = new Set(deletes);
@@ -503,9 +664,12 @@
     else refreshSettings();
   }
   function disconnect(purge) {
-    if (purge && typeof del === 'function') {
-      for (const w of currentWorkouts().filter(x => x && x.source === 'health')) del('workouts', w.id);
-      saveLedger({suppressed: {}});
+    if (purge) {
+      if (typeof del === 'function') {
+        for (const w of currentWorkouts().filter(x => x && x.source === 'health')) del('workouts', w.id);
+      }
+      state.undo = {};
+      commitLedger(loadLedger().ops.concat([makeOp('p')]));
     }
     const link = loadLink();
     link.connected = false;
@@ -516,15 +680,11 @@
   }
   function suppressHash(hash) {
     delete state.undo[hash];
-    const ledger = loadLedger();
-    ledger.suppressed[hash] = deviceToday();
-    saveLedger(ledger);
+    commitLedger(loadLedger().ops.concat([makeOp('s', hash, deviceToday())]));
   }
   function unsuppressHash(hash) {
     state.undo[hash] = Date.now() + 15000;
-    const ledger = loadLedger();
-    delete ledger.suppressed[hash];
-    saveLedger(ledger);
+    commitLedger(loadLedger().ops.concat([makeOp('u', hash)]));
   }
   function stripCopy(o) {
     if (typeof strip === 'function') return strip(o);
@@ -651,7 +811,7 @@
         if (state.booted) return;
         if (typeof db === 'undefined' || !db) return;
         state.booted = true;
-        if (nativePlatform()) sync('open');
+        if (!watchLedger() && nativePlatform()) sync('open');
       } catch (e) {}
     },
     afterStrava: function () { return reconcileStored(); },
