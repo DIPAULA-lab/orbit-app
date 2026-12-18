@@ -18,3 +18,16 @@ supabase/.env*
 __pycache__/
 node_modules/
 .DS_Store
+
+# Capacitor: artefatos de build. O código de ios/ e android/ entra no git.
+ios/App/Pods/
+ios/App/build/
+ios/App/output/
+ios/DerivedData/
+android/.gradle/
+android/build/
+android/app/build/
+android/local.properties
+
+# Marca oficial do app Saúde. Copiar na máquina de build; nunca versionar.
+public/apple-health-icon.png
