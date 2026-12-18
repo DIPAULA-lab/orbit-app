@@ -1,12 +1,15 @@
-/* Integração de treinos do Apple Saúde (HealthKit) e do Health Connect.
+/* Integração de treinos do app Saúde (HealthKit) e da Conexão Saúde (Health Connect).
    Fora do Capacitor (web/PWA) nada disto corre: não há pedido de permissão nem erro.
-   Os treinos entram na coleção workouts com source:'health', no mesmo formato que o
-   Strava usa, para o autoW() marcar o hábito e contar na meta e na área.
+   Os treinos entram na coleção workouts com source:'health', no mesmo formato dos
+   treinos já gravados, para o autoW() marcar o hábito e contar na meta e na área.
    Só vão para a nuvem tipo, data local, hora e duração. Distância, calorias,
    frequência cardíaca, rota e o id nativo ficam de fora.
+   O nome do Android é uma constante só (ANDROID_HEALTH_NAME): a documentação do
+   Google diz "Conexão Saúde"; a Play Store em pt-BR mostra "Saúde Connect".
+   O ícone do app Saúde não está no repositório (licença da Apple). No iOS o
+   <img> aponta para apple-health-icon.png, copiado no empacotamento do app.
    O hash de um treino apagado fica em meta/health_ledger (public.docs) e no
-   cache local, para o outro aparelho não importar de novo.
-   As telas deste arquivo são PROVISÓRIAS, pendentes do Designer. */
+   cache local, para o outro aparelho não importar de novo. */
 (function () {
   'use strict';
 
@@ -22,9 +25,25 @@
     walking: 'walk', hiking: 'walk',
     traditionalStrengthTraining: 'strength', functionalStrengthTraining: 'strength', strengthTraining: 'strength', weightlifting: 'strength'
   };
-  const CONSENT_IOS = 'O Orbit lê os seus treinos no app Saúde (tipo, data, horário e duração) para marcar automaticamente os hábitos de treino e contar para as suas metas. Esses treinos são sincronizados com a sua conta do Orbit na nuvem (Supabase), para que você os veja em todos os seus aparelhos. O Orbit não grava nada no app Saúde, não vende seus dados e não os usa para publicidade.';
-  const CONSENT_ANDROID = 'O Orbit lê os treinos que você registrou no Health Connect (tipo, data, horário e duração) para marcar automaticamente seus hábitos de treino e contar para suas metas. Esses treinos são sincronizados com a sua conta do Orbit na nuvem (Supabase), para que você os veja em todos os seus aparelhos. Você escolhe o que compartilhar e pode desconectar e apagar os dados importados a qualquer momento no Orbit. Os dados não são vendidos nem usados para publicidade.';
+  const IOS_HEALTH_NAME = 'app Saúde';
+  /* As telas leem esta constante. Trocar aqui se o Matheus preferir "Saúde Connect". */
+  const ANDROID_HEALTH_NAME = 'Conexão Saúde';
+  const PRIVACY_POLICY_URL = 'privacidade.html';
   const HEALTH_CONNECT_URL = 'https://play.google.com/store/apps/details?id=com.google.android.apps.healthdata';
+  const APPLE_ICON_SRC = 'apple-health-icon.png';
+  const MESES = ['jan', 'fev', 'mar', 'abr', 'mai', 'jun', 'jul', 'ago', 'set', 'out', 'nov', 'dez'];
+  const FACTS = [
+    ['activity', 'O Orbit só lê o tipo, a data, a hora e a duração dos treinos.'],
+    ['cloud', 'Os treinos são sincronizados com a sua conta do Orbit.'],
+    ['megaphone-off', 'Nada é usado para publicidade.'],
+    ['toggle-right', 'Você pode desligar quando quiser, em Ajustes.']
+  ];
+  const FACT_ICON = {
+    activity: '<path d="M22 12h-2.48a2 2 0 0 0-1.93 1.46l-2.35 8.36a.25.25 0 0 1-.48 0L9.24 2.18a.25.25 0 0 0-.48 0l-2.35 8.36A2 2 0 0 1 4.49 12H2"/>',
+    cloud: '<path d="M17.5 19H9a7 7 0 1 1 6.71-9h1.79a4.5 4.5 0 1 1 0 9Z"/>',
+    'megaphone-off': '<path d="M11.636 6A13 13 0 0 0 19.4 3.2 1 1 0 0 1 21 4v11.344"/><path d="M14.378 14.357A13 13 0 0 0 11 14H5a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h1"/><path d="m2 2 20 20"/><path d="M6 14a12 12 0 0 0 2.4 7.2 2 2 0 0 0 3.2-2.4A8 8 0 0 1 10 14"/><path d="M8 8v6"/>',
+    'toggle-right': '<circle cx="15" cy="12" r="3"/><rect width="20" height="14" x="2" y="5" rx="7"/>'
+  };
   const LEDGER_KEY = 'compasso:health-ledger';
   const LEDGER_DOC = 'meta/health_ledger';
   const LINK_KEY = 'compasso:health-link';
@@ -214,15 +233,18 @@
     return {id: healthDocId(platform, platformId), hash: healthHash(platformId), data, sourceId: raw.sourceId || '', sourceName: raw.sourceName || ''};
   }
 
-  /* Plano puro: o que gravar, o que apagar e quais hashes o Strava ou a exclusão manual suprime.
-     readOk false (reconciliação depois do Strava, sem releitura) não apaga por ausência. */
+  /* Plano puro: o que gravar, o que apagar e quais hashes a exclusão manual suprime.
+     O cliente não sincroniza mais o Strava. Treinos já gravados com source 'strava'
+     não entram em deleteIds. Se a mesma sessão chega pela saúde, o registro de saúde
+     não é criado (e a cópia de saúde some) para o hábito não contar duas vezes.
+     stravaConnected é ignorado: a conexão antiga no servidor não pode esconder um treino.
+     readOk false (sem releitura) não apaga por ausência. */
   function planImport(input) {
     const platform = input.platform;
     const timeZone = input.timeZone || 'UTC';
     const today = input.today;
     const windowDays = input.windowDays || WINDOW_CAP;
     const windowStart = addDays(today, -(windowDays - 1));
-    const stravaOn = !!input.stravaConnected;
     const readOk = !!input.readOk;
     const ledger = {suppressed: Object.assign({}, input.ledger && input.ledger.suppressed)};
     const existing = Array.isArray(input.existing) ? input.existing : [];
@@ -237,7 +259,6 @@
       const row = mapIncoming(raw, platform, timeZone);
       if (!row) continue;
       if (ledger.suppressed[row.hash]) continue;
-      if (stravaOn && isStravaSource(row.sourceId, row.sourceName)) { present.add(row.id); continue; }
       if (overlapsStrava(row.data)) { ledger.suppressed[row.hash] = today; continue; }
       present.add(row.id);
       const prev = existing.find(w => w && w.id === row.id);
@@ -299,7 +320,9 @@
     catch (e) {}
     return null;
   }
-  function defaultLink() { return {connected: false, platform: '', consentedAt: '', lastSync: '', historyAccess: null, lastError: ''}; }
+  function defaultLink() {
+    return {connected: false, platform: '', consentedAt: '', lastSync: '', lastAttempt: '', historyAccess: null, lastError: '', permission: '', lastReadCount: null, everRead: false, readConfirmed: false};
+  }
   function loadJson(key, fallback) {
     const s = storage();
     if (!s) return fallback();
@@ -472,22 +495,11 @@
   function currentWorkouts() {
     return typeof S !== 'undefined' && S && Array.isArray(S.workouts) ? S.workouts : [];
   }
-  function stravaConnected() {
-    try {
-      const L = globalThis.CompassoLocal || (typeof window !== 'undefined' ? window.CompassoLocal : null);
-      if (L && L.cloud && L.cloud.info && L.cloud.info.strava && typeof L.cloud.info.strava.connected === 'boolean') return L.cloud.info.strava.connected;
-      if (L && L.server && typeof L.server.info === 'function') {
-        const st = (L.server.info() || {}).strava;
-        if (st && typeof st.connected === 'boolean') return st.connected;
-      }
-    } catch (e) {}
-    return false;
-  }
   function he(s) {
     if (typeof esc === 'function') return esc(s);
     return String(s ?? '').replace(/[&<>"']/g, c => ({'&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;'}[c]));
   }
-  function say(m) { if (typeof toast === 'function') toast(m); }
+  function say(m, act) { if (typeof toast === 'function') toast(m, act); }
   function refreshSettings() {
     if (typeof document === 'undefined' || !document.getElementById || !document.getElementById('health-settings')) return;
     if (typeof rerenderSettings !== 'function') return;
@@ -524,13 +536,20 @@
     return enqueue(function () {
       const plan = planImport({
         platform: nativePlatform() || 'ios', timeZone: deviceZone(), today: deviceToday(),
-        windowDays: WINDOW_HISTORY, stravaConnected: stravaConnected(), readOk: false,
+        windowDays: WINDOW_HISTORY, readOk: false,
         ledger: loadLedger(), existing: currentWorkouts(), incoming: []
       });
       applyPlan(plan);
     });
   }
   function authOptions() { return {read: ['workouts'], write: [], requestHistoryAccess: true}; }
+  function readAccess(status) {
+    const denied = status && Array.isArray(status.readDenied) && status.readDenied.indexOf('workouts') >= 0;
+    const granted = status && Array.isArray(status.readAuthorized) && status.readAuthorized.indexOf('workouts') >= 0;
+    if (granted) return 'granted';
+    if (denied) return 'denied';
+    return 'unknown';
+  }
   async function readWorkouts(Health, days) {
     const end = new Date();
     const start = new Date(end.getTime() - days * 86400000);
@@ -561,36 +580,51 @@
       if (!Health || typeof Health.queryWorkouts !== 'function') throw new Error('plugin');
       const platform = nativePlatform();
       let history = platform === 'ios' || !!link.historyAccess;
+      let access = 'unknown';
       if (typeof Health.checkAuthorization === 'function') {
         const status = await Health.checkAuthorization(authOptions());
-        const denied = status && Array.isArray(status.readDenied) && status.readDenied.indexOf('workouts') >= 0;
-        const granted = status && Array.isArray(status.readAuthorized) && status.readAuthorized.indexOf('workouts') >= 0;
-        if (denied && !granted) { state.msg = 'Sem permissão para ler treinos.'; return; }
+        access = readAccess(status);
+        if (platform === 'android' && access === 'denied') {
+          const next = loadLink();
+          next.permission = 'denied';
+          next.readConfirmed = false;
+          next.lastError = '';
+          next.platform = platform;
+          saveLink(next);
+          state.msg = '';
+          return;
+        }
         if (status && typeof status.historyAccessAuthorized === 'boolean') history = platform === 'ios' || status.historyAccessAuthorized;
       }
       const days = windowDaysFor(platform, history);
       const incoming = await readWorkouts(Health, days);
       const plan = planImport({
         platform, timeZone: deviceZone(), today: deviceToday(), windowDays: days,
-        stravaConnected: stravaConnected(), readOk: true, ledger: loadLedger(),
-        existing: currentWorkouts(), incoming
+        readOk: true, ledger: loadLedger(), existing: currentWorkouts(), incoming
       });
       applyPlan(plan);
+      const now = new Date().toISOString();
       const next = loadLink();
-      next.lastSync = new Date().toISOString();
+      next.lastSync = now;
+      next.lastAttempt = now;
       next.historyAccess = platform === 'android' ? !!history : null;
       next.lastError = '';
+      next.permission = '';
       next.platform = platform;
+      next.lastReadCount = incoming.length;
+      next.readConfirmed = access === 'granted';
+      if (incoming.length > 0) next.everRead = true;
       saveLink(next);
       const n = plan.upserts.length;
       state.msg = n ? n + (n > 1 ? ' treinos importados' : ' treino importado') : 'Treinos em dia';
       if (manual) say(state.msg);
     } catch (e) {
-      state.msg = 'Não foi possível sincronizar os treinos.';
+      state.msg = '';
       const next = loadLink();
       next.lastError = 'sync';
+      next.lastAttempt = new Date().toISOString();
       saveLink(next);
-      if (manual) say(state.msg);
+      if (manual) say('Falha ao sincronizar', {label: 'Tentar de novo', fn: function () { sync('manual'); }});
     } finally {
       state.busy = false;
       refreshSettings();
@@ -598,7 +632,7 @@
   }
   function sync(reason) {
     if (!nativePlatform()) {
-      if (reason === 'manual') say('A integração com o app Saúde só funciona no aplicativo do iPhone ou do Android.');
+      if (reason === 'manual') say('A integração com o ' + IOS_HEALTH_NAME + ' e a ' + ANDROID_HEALTH_NAME + ' só funciona no aplicativo do iPhone ou do Android.');
       return Promise.resolve();
     }
     if (reason !== 'manual' && !loadLink().connected) return Promise.resolve();
@@ -633,29 +667,37 @@
     try {
       const Health = plugin();
       if (!Health || typeof Health.requestAuthorization !== 'function') throw new Error('plugin');
+      const platform = nativePlatform();
       const availability = typeof Health.isAvailable === 'function' ? await Health.isAvailable() : {available: false};
       state.availability = availability || {available: false};
-      if (!availability || availability.available === false) {
-        state.msg = nativePlatform() === 'android' ? 'O Health Connect não está instalado neste aparelho.' : 'O app Saúde não está disponível neste aparelho.';
-        say(state.msg);
-        return;
-      }
+      if (!availability || availability.available === false) { state.msg = ''; return; }
       const status = await Health.requestAuthorization(authOptions());
-      const denied = status && Array.isArray(status.readDenied) && status.readDenied.indexOf('workouts') >= 0;
-      const granted = status && Array.isArray(status.readAuthorized) && status.readAuthorized.indexOf('workouts') >= 0;
-      if (denied && !granted) { state.msg = 'Permissão de leitura não concedida.'; say(state.msg); return; }
+      const access = readAccess(status);
       const link = loadLink();
-      link.connected = true;
-      link.platform = nativePlatform();
-      link.consentedAt = new Date().toISOString();
+      link.platform = platform;
+      link.consentedAt = link.consentedAt || new Date().toISOString();
       link.historyAccess = status && typeof status.historyAccessAuthorized === 'boolean' ? status.historyAccessAuthorized : null;
       link.lastError = '';
+      link.readConfirmed = access === 'granted';
+      if (platform === 'android' && access === 'denied') {
+        link.connected = true;
+        link.permission = 'denied';
+        saveLink(link);
+        state.msg = '';
+        return;
+      }
+      if (platform === 'ios' && access !== 'granted') {
+        state.msg = '';
+        return;
+      }
+      link.connected = true;
+      link.permission = '';
       saveLink(link);
       state.msg = '';
       linked = true;
     } catch (e) {
-      state.msg = 'Não foi possível conectar o app Saúde.';
-      say(state.msg);
+      state.msg = '';
+      say('Não foi possível conectar.');
     } finally {
       state.busy = false;
     }
@@ -673,6 +715,8 @@
     }
     const link = loadLink();
     link.connected = false;
+    link.permission = '';
+    link.lastError = '';
     saveLink(link);
     state.msg = '';
     say(purge ? 'Integração desconectada e treinos importados apagados.' : 'Integração desconectada. Os treinos importados foram mantidos.');
@@ -693,60 +737,145 @@
     return copy;
   }
 
-  /* PROVISÓRIO — pendente do Designer.
-     Consentimento antes do pedido do sistema, conectar, sincronizar, desconectar
-     com a pergunta de apagar, e o aviso de Health Connect ausente.
-     Reusa os botões e as linhas de Ajustes. Não é o visual final. */
-  function consentMarkup(platform) {
-    const text = platform === 'android' ? CONSENT_ANDROID : CONSENT_IOS;
-    return '<h2>Treinos do app Saúde</h2>'
-      + '<p class="muted small" style="margin:0">Provisório, pendente do Designer.</p>'
-      + '<p>' + he(text) + '</p>'
-      + '<div class="sheet-foot"><div class="r"><button type="button" class="btn" data-act="close">Agora não</button>'
-      + '<button type="button" class="btn primary" data-act="health-consent">Continuar</button></div></div>';
+  function healthName(platform) { return platform === 'android' ? ANDROID_HEALTH_NAME : IOS_HEALTH_NAME; }
+  function syncWhen(iso, today, timeZone) {
+    const parts = localParts(iso, timeZone || 'UTC');
+    if (!parts) return '';
+    let day;
+    if (parts.date === today) day = 'hoje';
+    else if (parts.date === addDays(today, -1)) day = 'ontem';
+    else {
+      const m = /^(\d{4})-(\d{2})-(\d{2})$/.exec(parts.date);
+      day = m ? String(+m[3]) + ' ' + MESES[+m[2] - 1] : parts.date;
+    }
+    return day + ', ' + parts.startTime;
   }
-  function disconnectMarkup() {
-    return '<h2>Desconectar treinos</h2>'
-      + '<p class="muted small" style="margin:0">Provisório, pendente do Designer.</p>'
-      + '<p>O Orbit para de ler novos treinos. Os que já foram importados continuam na sua conta, a menos que você peça para apagar.</p>'
-      + '<div class="sheet-foot"><button type="button" class="btn danger" data-act="health-purge">Apagar treinos importados</button>'
-      + '<div class="r"><button type="button" class="btn" data-act="close">Cancelar</button>'
-      + '<button type="button" class="btn primary" data-act="health-keep">Manter treinos</button></div></div>';
+  /* Heurística conservadora. O HealthKit não diz se a leitura foi negada: no plugin,
+     readAuthorized significa só que o pedido já foi apresentado (.unnecessary), e
+     readDenied no iOS significa que o pedido ainda não foi feito. O estado "sem treinos
+     lidos" só aparece depois de uma leitura concluída e vazia, sem treino já importado
+     neste iPhone e sem nenhum treino de saúde desta plataforma na conta. */
+  function showEmptyRead(platform, link, workouts) {
+    if (platform !== 'ios' || !link || !link.connected) return false;
+    if (link.permission === 'denied' || link.lastError) return false;
+    if (!link.lastSync || link.lastReadCount !== 0) return false;
+    if (link.everRead || !link.readConfirmed) return false;
+    const list = Array.isArray(workouts) ? workouts : [];
+    return !list.some(w => w && w.source === 'health' && (w.healthPlatform || 'ios') === 'ios');
+  }
+  function uiState(model) {
+    if (!model || (model.native !== 'ios' && model.native !== 'android')) return 'hidden';
+    if (!model.availability) return 'checking';
+    if (model.availability.available === false) return model.native === 'android' ? 'missing' : 'unavailable';
+    const link = model.link || {};
+    if (!link.connected) return 'disconnected';
+    if (model.native === 'android' && link.permission === 'denied') return 'denied';
+    if (link.lastError) return 'error';
+    if (showEmptyRead(model.native, link, model.workouts)) return 'empty';
+    return 'connected';
+  }
+  function factIcon(name) {
+    return '<svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">' + (FACT_ICON[name] || '') + '</svg>';
+  }
+  function appleMark() {
+    return '<img class="hc-mark hc-mark-apple" src="' + APPLE_ICON_SRC + '" alt="" width="44" height="44" aria-hidden="true" onerror="this.remove()">';
+  }
+  function connectMark() {
+    return '<span class="hc-mark hc-mark-connect" aria-hidden="true">'
+      + '<img class="hc-logo hc-logo-color" src="health_connect_logo.png" alt="" width="44" height="44">'
+      + '<img class="hc-logo hc-logo-white" src="health_connect_logo_white.png" alt="" width="44" height="44">'
+      + '</span>';
+  }
+  function providerMark(platform) { return platform === 'android' ? connectMark() : appleMark(); }
+  function smallButton(act, label, opts) {
+    const danger = opts && opts.danger ? ' danger' : '';
+    const dis = opts && opts.disabled ? ' disabled' : '';
+    return '<button type="button" class="btn small' + danger + '" data-act="' + act + '"' + dis + '>' + label + '</button>';
+  }
+  function consentMarkup(platform) {
+    const name = healthName(platform);
+    const of = platform === 'android' ? 'da' : 'do';
+    const note = platform === 'android' ? 'Em seguida, o Android pede a sua permissão.' : 'Em seguida, o iPhone pede a sua permissão.';
+    const items = FACTS.map(function (row) {
+      return '<li>' + factIcon(row[0]) + '<span>' + he(row[1]) + '</span></li>';
+    }).join('');
+    return '<h2 class="hc-title">' + providerMark(platform) + he(name) + '</h2><div class="form">'
+      + '<p class="hc-lead">Os treinos ' + of + ' ' + he(name) + ' marcam seus hábitos de treino e contam para as metas.</p>'
+      + '<ul class="hc-facts recbox">' + items + '</ul>'
+      + '<p class="hc-note">' + note + '</p>'
+      + '<a class="hc-policy" href="' + PRIVACY_POLICY_URL + '" target="_blank" rel="noopener noreferrer">Política de privacidade</a>'
+      + '<div class="sheet-foot hc-consent-foot"><div class="r"><button type="button" class="btn" data-act="health-dismiss">Agora não</button>'
+      + '<button type="button" class="btn primary" data-act="health-consent">Continuar</button></div></div></div>';
+  }
+  function disconnectMarkup(platform) {
+    const name = healthName(platform === 'android' ? 'android' : 'ios');
+    const title = platform === 'android'
+      ? 'Desconectar a<br>' + he(name) + '?'
+      : 'Desconectar<br>o ' + he(name) + '?';
+    const note = platform === 'android'
+      ? 'A permissão no sistema não muda. Para retirá-la, use as configurações da ' + name + '.'
+      : 'A permissão no sistema não muda. Para retirá-la, use os ajustes do iPhone.';
+    return '<h2>' + title + '</h2><div class="form">'
+      + '<p class="hc-lead">O Orbit para de ler seus treinos. Os treinos já importados continuam na sua conta, a menos que você os apague.</p>'
+      + '<p class="hc-note">' + he(note) + '</p>'
+      + '<div class="sheet-foot stack"><button type="button" class="btn primary" data-act="health-keep">Desconectar e manter treinos</button>'
+      + '<button type="button" class="btn danger" data-act="health-purge">Desconectar e apagar treinos</button>'
+      + '<button type="button" class="btn ghost" data-act="health-back">Voltar</button></div></div>';
   }
   function settingsMarkup(model) {
-    if (!model || (model.native !== 'ios' && model.native !== 'android')) return '';
+    const view = uiState(model);
+    if (view === 'hidden') return '';
+    const native = model.native;
+    const name = healthName(native);
     const link = model.link || defaultLink();
-    let body = '';
-    const missing = model.availability && model.availability.available === false;
-    if (link.connected) {
-      let when = '';
-      const syncAt = Date.parse(link.lastSync || '');
-      if (Number.isFinite(syncAt)) { try { when = new Date(syncAt).toLocaleString('pt-BR', {day: '2-digit', month: '2-digit', hour: '2-digit', minute: '2-digit'}); } catch (e) { when = ''; } }
-      const history = model.native === 'android' && link.historyAccess === false ? ' Histórico além de 30 dias não autorizado: leitura dos últimos 30 dias.' : '';
-      body = '<div class="conn-row"><span><b>App Saúde</b> · conectado'
-        + (when ? '<br><span class="muted small">Última sincronização: ' + he(when) + '</span>' : '')
-        + '</span><div class="actions"><button type="button" class="btn small" data-act="health-sync"' + (model.busy ? ' disabled' : '') + '>'
-        + (model.busy ? 'Sincronizando…' : 'Sincronizar') + '</button>'
-        + '<button type="button" class="btn small" data-act="health-disconnect">Desconectar</button></div></div>'
-        + (history ? '<p class="muted small" style="margin:0">' + history + '</p>' : '');
-    } else if (!model.availability) {
-      body = '<p class="muted small" style="margin:0">Verificando o app Saúde…</p>';
-    } else if (model.native === 'android' && missing) {
-      body = '<p class="muted small" style="margin:0">O Health Connect não está instalado. Ele é necessário para ler os treinos neste Android.</p>'
-        + '<div class="actions"><a class="btn small" href="' + HEALTH_CONNECT_URL + '" target="_blank" rel="noopener noreferrer">Instalar o Health Connect</a></div>';
+    const zone = model.timeZone || deviceZone();
+    const day = model.today || deviceToday();
+    let line = '<b>' + he(name) + '</b>';
+    let support = '';
+    let actions = '';
+    const busy = !!model.busy;
+    const syncLabel = busy ? 'Sincronizando…' : 'Sincronizar';
+    if (view === 'missing') {
+      line += ' · não instalada';
+      support = 'Instale no Google Play para sincronizar seus treinos.';
+      actions = '<a class="btn small" href="' + HEALTH_CONNECT_URL + '" target="_blank" rel="noopener noreferrer">Instalar</a>';
+    } else if (view === 'checking') {
+      support = 'Verificando…';
+    } else if (view === 'unavailable') {
+      support = 'O ' + name + ' não está disponível neste aparelho.';
+    } else if (view === 'disconnected') {
+      line += ' · desconectado';
+      support = 'Marca hábitos e metas sozinho.';
+      actions = smallButton('health-open', 'Conectar', {disabled: busy});
+    } else if (view === 'denied') {
+      support = 'Sem permissão. Libere nos ajustes.';
+      actions = smallButton('health-settings', 'Abrir ajustes') + smallButton('health-disconnect', 'Desconectar', {danger: true});
+    } else if (view === 'empty') {
+      line += ' · sem treinos lidos';
+      support = 'Confira o acesso nos ajustes.';
+      actions = smallButton('health-settings', 'Abrir ajustes') + smallButton('health-disconnect', 'Desconectar', {danger: true});
+    } else if (view === 'error') {
+      line += ' · erro';
+      const when = syncWhen(link.lastAttempt || link.lastSync, day, zone);
+      support = when ? 'Última tentativa: ' + when : '';
+      actions = smallButton('health-sync', busy ? 'Sincronizando…' : 'Tentar de novo', {disabled: busy})
+        + smallButton('health-disconnect', 'Desconectar', {danger: true});
     } else {
-      body = '<div class="conn-row"><span><b>App Saúde</b> · desconectado</span>'
-        + '<button type="button" class="btn small" data-act="health-open"' + (model.busy ? ' disabled' : '') + '>Conectar</button></div>'
-        + '<p class="muted small" style="margin:0">Opcional. O Orbit só lê tipo, data, horário e duração, e pede a sua autorização antes.</p>';
+      line += ' · conectado';
+      const when = syncWhen(link.lastSync, day, zone);
+      support = when ? 'Última sincronização: ' + when : '';
+      actions = smallButton('health-sync', syncLabel, {disabled: busy}) + smallButton('health-disconnect', 'Desconectar', {danger: true});
     }
-    if (model.msg) body += '<p class="muted small" style="margin:0">' + he(model.msg) + '</p>';
-    return '<div class="lbl">Treinos do app Saúde</div><div class="recbox" id="health-settings">'
-      + '<p class="muted small" style="margin:0">Provisório, pendente do Designer.</p>' + body + '</div>';
+    return '<div class="lbl">Treinos</div><div class="recbox" id="health-settings"><div class="hc-row">' + providerMark(native)
+      + '<div class="hc-main"><div class="hc-line">' + line + '</div>'
+      + (support ? '<div class="muted small">' + he(support) + '</div>' : '')
+      + (actions ? '<div class="actions">' + actions + '</div>' : '')
+      + '</div></div></div>';
   }
   function settingsSection() {
     if (!nativePlatform()) return '';
     ensureAvailability();
-    return settingsMarkup({native: nativePlatform(), availability: state.availability, link: loadLink(), busy: state.busy, msg: state.msg});
+    return settingsMarkup({native: nativePlatform(), availability: state.availability, link: loadLink(), busy: state.busy, workouts: currentWorkouts()});
   }
   function openConsent() {
     if (typeof openModal !== 'function') return;
@@ -754,7 +883,32 @@
   }
   function openDisconnect() {
     if (typeof openModal !== 'function') return;
-    openModal(disconnectMarkup());
+    openModal(disconnectMarkup(nativePlatform()));
+  }
+  function openUrl(url) {
+    try {
+      const cap = globalThis.Capacitor;
+      if (cap && typeof cap.registerPlugin === 'function') {
+        const App = cap.registerPlugin('App');
+        if (App && typeof App.openUrl === 'function') return Promise.resolve(App.openUrl({url: url}));
+      }
+    } catch (e) {}
+    return Promise.resolve();
+  }
+  /* Android: Health.openHealthConnectSettings abre a tela da Conexão Saúde
+     (o plugin não faz nada no iOS). iOS: app-settings: abre a página do app
+     nos Ajustes. O HealthKit não tem URL pública para a lista de permissão. */
+  function openSystemSettings() {
+    const platform = nativePlatform();
+    if (!platform) return Promise.resolve();
+    if (platform === 'android') {
+      const Health = plugin();
+      if (Health && typeof Health.openHealthConnectSettings === 'function') {
+        return Promise.resolve(Health.openHealthConnectSettings()).catch(function () { return openUrl(HEALTH_CONNECT_URL); });
+      }
+      return openUrl(HEALTH_CONNECT_URL);
+    }
+    return openUrl('app-settings:');
   }
   function markEdited(doc) {
     if (!doc || doc.source !== 'health') return doc;
@@ -787,6 +941,9 @@
     A['health-disconnect'] = openDisconnect;
     A['health-keep'] = function () { disconnect(false); };
     A['health-purge'] = function () { disconnect(true); };
+    A['health-settings'] = function () { openSystemSettings(); };
+    A['health-dismiss'] = function () { if (typeof closeModal === 'function') closeModal(); };
+    A['health-back'] = function () { if (typeof settingsModal === 'function') settingsModal(); else if (typeof closeModal === 'function') closeModal(); };
     if (typeof document !== 'undefined' && document.addEventListener) {
       document.addEventListener('visibilitychange', function () {
         if (document.visibilityState === 'visible') sync('foreground');
@@ -804,7 +961,8 @@
   const api = {
     sha256Hex, healthHash, healthDocId, hashFromId, mapHealthType, healthTitle, localParts, civilToUtcMs,
     addDays, windowDaysFor, sessionOf, sameSession, isStravaSource, userEdited, planImport,
-    CONSENT_IOS, CONSENT_ANDROID, settingsMarkup, consentMarkup, disconnectMarkup, settingsSection,
+    IOS_HEALTH_NAME, ANDROID_HEALTH_NAME, PRIVACY_POLICY_URL, syncWhen, showEmptyRead, uiState,
+    settingsMarkup, consentMarkup, disconnectMarkup, settingsSection,
     markEdited, onWorkouts: function () { try { reconcileStored(); } catch (e) {} },
     onDataReady: function () {
       try {

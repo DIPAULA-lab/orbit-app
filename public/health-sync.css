@@ -1,0 +1,48 @@
+/* Telas da integração de treinos. Só combina medidas e tokens que o app já usa.
+   Não muda a posição do toast nem o contraste de --bad. */
+
+.hc-title{display:flex;align-items:center;gap:12px}
+.sheet>h2.hc-title{padding-right:52px;font-size:22px}
+.hc-lead{margin:0;font-size:17px;line-height:1.4;color:var(--ink)}
+.hc-note{margin:0;font-size:13px;line-height:1.4;color:var(--ink-3)}
+.hc-policy{display:inline-flex;align-items:center;align-self:flex-start;min-height:var(--touch-min);font-size:15px;color:var(--ink);text-decoration:underline;text-underline-offset:3px}
+.hc-facts{list-style:none;margin:0}
+.hc-facts li{display:flex;gap:12px;align-items:flex-start;font-size:15px;line-height:1.4;color:var(--ink)}
+.hc-facts svg{width:20px;height:20px;flex:none;color:var(--ink-3);margin-top:1px}
+
+/* Logos oficiais: sem máscara, borda, sombra ou fundo. O respiro (gap 12 e o padding
+   da folha) é maior que 1/10 da altura. O ícone não é botão. */
+.hc-mark{flex:none;background:none;border:0;box-shadow:none;border-radius:0}
+.hc-mark-apple{display:block;width:32px;height:32px;object-fit:contain}
+.hc-title .hc-mark-apple{width:44px;height:44px}
+.hc-mark-connect{position:relative;display:block;width:44px;height:44px}
+.hc-title .hc-mark-connect{width:44px;height:44px}
+.hc-logo{position:absolute;inset:0;display:block;width:100%;height:100%;max-width:none;object-fit:contain;background:none;border:0;box-shadow:none;border-radius:0}
+.hc-logo-white{display:none}
+:root[data-theme="dark"] .hc-logo-color{display:none}
+:root[data-theme="dark"] .hc-logo-white{display:block}
+@media (prefers-color-scheme: dark){
+  :root:not([data-theme="light"]) .hc-logo-color{display:none}
+  :root:not([data-theme="light"]) .hc-logo-white{display:block}
+}
+
+.hc-row{display:flex;align-items:flex-start;gap:12px}
+.hc-main{min-width:0;display:flex;flex-direction:column;gap:2px}
+.hc-main .actions{margin-top:6px;flex-wrap:nowrap}
+#health-settings a.btn{text-decoration:none;color:var(--ink)}
+.hc-line{font-size:14px;line-height:1.35}
+.hc-line b{font-weight:600}
+
+.hc-consent-foot .r{flex:1;margin-left:0}
+.hc-consent-foot .btn{min-height:52px;border-radius:26px;font-size:17px;justify-content:center}
+.sheet-foot.stack{flex-direction:column;align-items:stretch;gap:8px}
+.sheet-foot.stack .btn{width:100%;min-height:52px;border-radius:26px;font-size:17px;justify-content:center;padding-inline:20px}
+.sheet-foot.stack .btn.ghost{color:var(--ink);font-weight:700}
+.sheet-foot.stack .btn.danger{font-weight:700}
+
+/* O desenho não muda: só a área de toque chega a 44, como .sw::after. */
+.btn.small,.toast-act{position:relative}
+.btn.small::after,.toast-act::after{content:"";position:absolute;left:50%;top:50%;width:max(100%,var(--touch-min));height:max(100%,var(--touch-min));transform:translate(-50%,-50%)}
+
+/* O toast com left:50% encolhia até a metade da tela quando havia ação. A posição continua a mesma. */
+.toast{width:max-content}

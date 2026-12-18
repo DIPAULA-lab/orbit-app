@@ -1325,6 +1325,7 @@ function wSummary(w){
   if(bits.length)h+=`<div class="stats-line">${bits.map(b=>`<span>${b}</span>`).join('')}</div>`;
   return h;
 }
+// Forma dos treinos já importados (source 'strava'). A sincronização não chama mais esta função.
 function mapStrava(a){
   const s=a.summary||{};const st=a.sport_type||'';const type=sportType(st);
   const start=String(a.start_local||'');
@@ -1474,25 +1475,8 @@ function calStatus(){
   return {cls:'ok',t:`Google Calendar · ${at?'atualizado '+new Date(at).toLocaleTimeString('pt-BR',{hour:'2-digit',minute:'2-digit'}):'conectado'}`};
 }
 const gNeedsAuth=()=>!!window.CompassoLocal&&((G.month.err||G.soon.err||{}).code==='needs_reauth');
-async function syncStrava(manual){
-  if(!mcp){if(manual)toast('Conectores indisponíveis nesta visualização.');return}
-  if(SV.busy)return;SV.busy=true;SV.err=null;SV.msg='Sincronizando Strava…';schedule();
-  try{
-    const r=await mcp.callTool('Strava','list_activities',{first:60},{cache:false});
-    let p=r.payload;if(typeof p==='string'){try{p=JSON.parse(p)}catch{p=null}}
-    const acts=(p&&p.activities)||[];let n=0;const nd=new Set();
-    for(const a of acts){
-      const id='strava-'+a.id;if(S.workouts.some(w=>w.id===id))continue;
-      const w=mapStrava(a);if(!w.date)continue;
-      S.workouts.push({id,...w});n++;nd.add(w.date);
-      if(db){try{await db.doc('workouts/'+id).set(w)}catch(e){dbFail(e);break}}
-    }
-    const hm=n?activeHabits().filter(h=>h.autoW&&[...nd].some(k=>autoW(h.id,k).length)).map(h=>h.name):[];
-    SV.at=Date.now();SV.msg=n?`${n} atividade${n>1?'s':''} importada${n>1?'s':''} do Strava${hm.length?` · ${hm.join(', ')} marcado`:''}`:'Strava em dia';
-    if(manual||n)toast(SV.msg);
-    if(window.COMPASSO_HEALTH)await COMPASSO_HEALTH.afterStrava();
-  }catch(e){if(e&&e.code==='not_configured'){SV.off=true;SV.msg='';if(manual)toast('Strava não configurado. Abra Ajustes → Strava.')}else{SV.err=e;SV.msg=mcpMsg('Strava',e);if(manual)toast(SV.msg)}}
-  SV.busy=false;schedule();
+async function syncStrava(){
+  // A sincronização do Strava saiu do cliente. Treinos já importados continuam na conta.
 }
 
 /* ============ rendering ============ */
@@ -1506,10 +1490,8 @@ function render(){
   const LC=window.CompassoLocal,srv=!!(LC&&LC.server),srvOff=srv&&!LC.online();
   const dbT=srvOff?'Servidor do Orbit fora do ar':dbState==='ok'?(srv?'Dados salvos neste computador':'Dados sincronizados'):dbState==='off'?'Sem salvamento aqui':'Conectando dados…';
   const gT=cs.cls==='err'?'Google Calendar: erro':cs.cls==='ok'?'Google Calendar':'Google Calendar…';
-  const sT='Strava'+(SV.off?' não configurado':SV.err?': erro':SV.busy?' · sincronizando':'');
   $('#conn').innerHTML=`<span title="${dbT}"><i class="dot ${srvOff||dbState==='off'?'err':dbState==='ok'?'ok':'wait'}"></i><em>${dbT}</em></span>
-   ${window.COMPASSO_CONFIG&&window.COMPASSO_CONFIG.googleEnabled===false?'':`<span title="${esc(cs.t)}"><i class="dot ${cs.cls}"></i><em>${gT}</em></span>`}
-   <span title="${sT}"><i class="dot ${SV.off?'':SV.err?'err':SV.at?'ok':'wait'}"></i><em>${sT}</em></span>`;
+   ${window.COMPASSO_CONFIG&&window.COMPASSO_CONFIG.googleEnabled===false?'':`<span title="${esc(cs.t)}"><i class="dot ${cs.cls}"></i><em>${gT}</em></span>`}`;
   const main=$('#main');main.dataset.area=$('#modal').dataset.area=UI.view;
   // preserve inputs across re-render
   const sy=window.scrollY;
@@ -1843,7 +1825,7 @@ function vCal(){
 function wCard(w){
   const d=pd(w.date);const t=WT[w.type]||WT.other;
   return `<div class="wk-card"><div class="wk-date"><b>${d.getDate()}</b><span>${MES[d.getMonth()]}</span></div>
-    <div style="flex:1;min-width:0"><div style="display:flex;gap:8px;align-items:center;flex-wrap:wrap"><span class="wk-type"><i style="background:${cv(t.c)}"></i>${w.type==='other'&&w.sport?esc(sportPT(w.sport)):t.n}</span>${w.source==='strava'?'<span class="tag">Strava</span>':''}${w.planId&&(S.plans||[]).some(p=>p.id===w.planId)?'<span class="tag rec">↻ programa</span>':''}</div>
+    <div style="flex:1;min-width:0"><div style="display:flex;gap:8px;align-items:center;flex-wrap:wrap"><span class="wk-type"><i style="background:${cv(t.c)}"></i>${w.type==='other'&&w.sport?esc(sportPT(w.sport)):t.n}</span>${w.planId&&(S.plans||[]).some(p=>p.id===w.planId)?'<span class="tag rec">↻ programa</span>':''}</div>
     <button class="t" style="background:none;border:0;padding:0;text-align:left;font-weight:600;font-size:15px;margin-top:2px" data-act="w-edit" data-id="${w.id}">${esc(w.title||t.n)}</button>
     ${w.endDate?`<div class="src">${rangeLabel(w.date,w.endDate)}</div>`:''}${wSummary(w)}${w.notes?`<div class="muted small" style="margin-top:4px">${esc(w.notes)}</div>`:''}</div></div>`;
 }
@@ -1896,12 +1878,10 @@ function plansCard(){
 function vTreinos(){
   const ws=sortedW();const ww=wThisWeek();const tk=today();const mStart=tk.slice(0,8)+'01';
   const month=ws.filter(w=>w.date>=mStart);const monMin=month.reduce((s,w)=>s+wMin(w),0);const actDays=new Set(month.map(w=>w.date)).size;
-  let h=vhead(`Meta: ${weekTarget()} treinos por semana`,'Treinos',
-    `<button class="btn" data-act="strava-sync" ${SV.busy?'disabled':''}>${ic('sync')}${SV.busy?'Sincronizando…':'Sincronizar Strava'}</button>`);
-  if(SV.err)h+=`<div class="banner err">${esc(SV.msg)}</div>`;else if(SV.msg)h+=`<p class="muted small" style="margin:-10px 0 14px">${esc(SV.msg)}</p>`;
+  let h=vhead(`Meta: ${weekTarget()} treinos por semana`,'Treinos');
   const kpi=(v,l,m,c)=>`<div class="kpi ${c}"><div class="v">${v}</div><div class="l">${l}</div>${m!=null?`<div class="meter"><i style="width:${clamp(m*100,0,100)}%"></i></div>`:''}</div>`;
   h+=`<section class="card"><div class="card-h"><h2>Histórico</h2></div>`;
-  if(!ws.length)h+=emptyBox('work','Nenhum treino ainda','Os treinos chegam pelo Strava.',emptyBtn('strava-sync','Sincronizar Strava'));
+  if(!ws.length)h+=emptyBox('work','Nenhum treino ainda','Os treinos que você registrar aparecem aqui.');
   else{
     let cur='';const wkOf=w=>dk(monOf(pd(w.date))),weeks=[...new Set(ws.map(wkOf))],shown=new Set(weeks.slice(0,UI.wWeeks||6));
     ws.filter(w=>shown.has(wkOf(w))).forEach(w=>{const m=dk(monOf(pd(w.date)));if(m!==cur){cur=m;const n=ws.filter(x=>dk(monOf(pd(x.date)))===m).length;h+=`<div class="group-h">Semana de ${fmtD(m)} <span class="mono">${n} treino${n>1?'s':''}</span></div>`}h+=`<div class="list">${wCard(w)}</div>`});
@@ -2157,11 +2137,8 @@ function notificationPrefs(){
 }
 function cloudConnections(){
   const c=window.CompassoLocal&&window.CompassoLocal.cloud;if(!c)return '';
-  const st=c.info&&c.info.strava;
-  const state=!st?'verificando…':!st.configured?'em preparação':st.error==='needs_reauth'?'precisa de autorização':st.connected?`conectado${st.athlete?' · '+esc(st.athlete):''}`:'desconectado';
   const push=c.subscription?'ativadas neste aparelho':c.needsInstall()?'adicione à Tela de Início para ativar':'desativadas neste aparelho';
-  return `<div class="conn-row"><span><b>Strava</b> · ${state}${st&&st.lastSync?`<br><span class="muted small">Última sincronização: ${esc(new Date(st.lastSync).toLocaleString('pt-BR'))}</span>`:''}</span>${st&&st.configured?`<div class="actions"><button type="button" class="btn small" data-act="cloud-strava-connect">${st.connected?'Reconectar':'Conectar'}</button>${st.connected?'<button type="button" class="btn small danger" data-act="cloud-strava-disconnect">Desconectar</button>':''}</div>`:''}</div>
-    <div class="conn-row"><span><b>Notificações</b> · ${push}</span></div>${c.error?`<p class="muted small">${esc(c.error)}</p>`:''}`;
+  return `<div class="conn-row"><span><b>Notificações</b> · ${push}</span></div>${c.error?`<p class="muted small">${esc(c.error)}</p>`:''}`;
 }
 function notificationModal(){
   const p=notificationPrefs(),c=window.CompassoLocal&&window.CompassoLocal.cloud;
@@ -2204,34 +2181,29 @@ function settingsModal(){
   if(L&&L.cloud)L.cloud.refresh().catch(()=>{});
 }
 function renderSettings(){
-  // PROVISÓRIO: o bloco de saúde (health-sync.js) só aparece no app nativo
   openModal(`<h2>Ajustes</h2><form class="form" data-form="settings">
    <div class="lbl">Áreas (tarefas, hábitos, eventos e metas)</div>
    <div class="cat-list">${catList().map(c=>`<button type="button" class="cat-row" data-act="category-edit" data-id="${esc(c.id)}" aria-label="Editar área ${esc(c.name)}"><span class="area-pill" style="--ap:${areaVar(c,'pill')};--ai:${areaVar(c,'ink')}">${lucide(areaIconOf(c))}</span><span class="cat-row-n" style="color:${areaVar(c,'tone')}">${esc(c.name)}</span>${ic('right')}</button>`).join('')}</div>
    <div><button type="button" class="btn" data-act="category-new" data-from="settings">${ic('plus')}Área</button></div>
-   ${localPanel()}
    ${window.COMPASSO_HEALTH?COMPASSO_HEALTH.settingsSection():''}
+   ${localPanel()}
    <div class="sheet-foot"><div class="r"><button type="button" class="btn" data-act="close">Cancelar</button><button type="submit" class="btn primary">Salvar</button></div></div></form>`);
 }
 function localPanel(){
   const L=window.CompassoLocal;if(!L)return '';
   if(L.server)return serverPanel(L);
   if(L.cloud)return `<div class="lbl">Conexões e dados</div><div class="recbox"><div class="conn-row"><span><b>Dados</b> · sincronizados · ${esc(L.user()||'')}</span><button type="button" class="btn small" data-act="lc-signout">Sair</button></div><div id="cloud-connections">${cloudConnections()}</div><div class="actions">${L.cloud.needsInstall()?'<button type="button" class="btn small" data-act="prepare-installation">Preparar acesso na Tela de Início</button>':''}<button type="button" class="btn small" data-act="notification-settings">Notificações e lembretes</button><button type="button" class="btn small" data-act="lc-export">Exportar backup</button><button type="button" class="btn small" data-act="lc-import">Importar backup</button></div></div>`;
-  const g=L.google,st=L.strava;
+  const g=L.google;
   const gS=!g.configured()?'não configurado':g.connected()?'conectado':'desconectado';
-  const sS=!st.configured()?'não configurado':st.viaLogin()?'autenticado pelo login':st.hasKey()?'chave salva':'sem chave';
   return `<div class="lbl">Conexões e dados</div><div class="recbox">
    <div class="conn-row"><span><b>Dados</b> · ${L.backend==='supabase'?`sincronizados · ${esc(L.user()||'')}`:'salvos neste navegador'}</span>${L.backend==='supabase'?'<button type="button" class="btn small" data-act="lc-signout">Sair</button>':''}</div>
    <div class="conn-row"><span><b>Google Calendar</b> · ${gS}</span>${g.configured()?`<button type="button" class="btn small" data-act="g-connect">${g.connected()?'Reconectar':'Conectar'}</button>`:''}</div>
-   <div class="conn-row"><span><b>Strava</b> · ${sS}</span></div>
-   ${st.configured()&&!st.viaLogin()?`<div class="field"><label for="f-skey">Chave da função do Strava (COMPASSO_KEY)</label><input type="password" id="f-skey" autocomplete="off" placeholder="${st.hasKey()?'•••••• (salva; digite para trocar)':'cole a chave aqui'}"></div>`:''}
    <div class="actions"><button type="button" class="btn small" data-act="lc-export">Exportar backup</button><button type="button" class="btn small" data-act="lc-import">Importar backup</button></div></div>`;
 }
 function serverPanel(L){
-  const s=L.server.info()||{},gs=s.google||{},st=s.strava||{},bk=s.backups||{},g=L.google,d=UI.connDraft||{};
+  const s=L.server.info()||{},gs=s.google||{},bk=s.backups||{},g=L.google,d=UI.connDraft||{};
   const val=(k,v)=>esc(d[k]!==undefined?d[k]:v);
   const gS=!g.configured()?'não configurado':g.connected()?'conectado':'desconectado';
-  const sS=st.connected?'conectado'+(st.athlete?' · '+st.athlete:''):st.hasCredentials?'falta autorizar':'não configurado';
   return `<div class="lbl">Dados</div><div class="recbox">
    <div class="conn-row"><span><b>Banco local</b> · ${L.online()?'salvo neste computador':'servidor fora do ar'}</span><button type="button" class="btn small" data-act="lc-reveal">Mostrar no Finder</button></div>
    <p class="muted small" style="margin:0">${esc(s.dataDir||'~/Compasso/dados')}/compasso.db · backup automático diário${bk.last?` · último em ${fmtD(bk.last)}`:''}</p>
@@ -2240,20 +2212,13 @@ function serverPanel(L){
    <div class="conn-row"><span><b>Google Calendar</b> · ${gS}</span>${g.configured()?`<button type="button" class="btn small" data-act="g-connect">${g.connected()?'Reconectar':'Conectar'}</button>`:''}</div>
    <div class="grid2"><div class="field"><label for="f-gcid">ID do cliente OAuth</label><input type="text" id="f-gcid" value="${val('gcid',gs.clientId||'')}" placeholder="…apps.googleusercontent.com" autocomplete="off" spellcheck="false"></div>
    <div class="field"><label for="f-gcals">Agendas (separadas por vírgula)</label><input type="text" id="f-gcals" value="${val('gcals',(gs.calendars||['primary']).join(', '))}" autocomplete="off" spellcheck="false"></div></div>
-   ${g.configured()?'':'<p class="muted small" style="margin:0">Crie o ID no Google Cloud (README, “Google Calendar”), cole acima e salve. Depois clique em Conectar.</p>'}</div>
-  <div class="lbl">Strava</div><div class="recbox">
-   <div class="conn-row"><span><b>Strava</b> · ${esc(sS)}</span>${st.connected?'<button type="button" class="btn small" data-act="sv-disconnect">Desconectar</button>':'<button type="button" class="btn small" data-act="sv-authorize">Salvar e autorizar</button>'}</div>
-   ${st.connected?'':`<div class="grid2"><div class="field"><label for="f-svid">Client ID</label><input type="text" id="f-svid" inputmode="numeric" value="${val('svid',st.clientId||'')}" autocomplete="off"></div>
-   <div class="field"><label for="f-svsec">Client Secret</label><input type="password" id="f-svsec" value="${val('svsec','')}" placeholder="${st.hasCredentials?'•••••• salvo':''}" autocomplete="off"></div></div>
-   <p class="muted small" style="margin:0">Em strava.com/settings/api, crie um app com <b>Authorization Callback Domain</b> = localhost. O segredo fica só no banco deste computador.</p>`}</div>`;
+   ${g.configured()?'':'<p class="muted small" style="margin:0">Crie o ID no Google Cloud (README, “Google Calendar”), cole acima e salve. Depois clique em Conectar.</p>'}</div>`;
 }
-function readConnDraft(){if(!document.getElementById('f-gcid'))return;const d=UI.connDraft={};['gcid','gcals','svid','svsec'].forEach(k=>{const el=document.getElementById('f-'+k);if(el)d[k]=el.value})}
+function readConnDraft(){if(!document.getElementById('f-gcid'))return;const d=UI.connDraft={};['gcid','gcals'].forEach(k=>{const el=document.getElementById('f-'+k);if(el)d[k]=el.value})}
 async function saveConn(d){
   const L=window.CompassoLocal;if(!L||!L.server||!d)return;
   try{
     if(d.gcid!==undefined&&await L.server.saveGoogle(d.gcid,(d.gcals||'').split(',')))toast(d.gcid.trim()?'ID do Google salvo. Clique em Conectar (Ajustes) ou Reconectar (agenda).':'Google Calendar desligado.');
-    const st=(L.server.info()||{}).strava||{};
-    if(d.svid!==undefined&&!st.connected&&(d.svsec.trim()||(d.svid.trim()&&d.svid.trim()!==st.clientId))){await L.server.saveStrava(d.svid,d.svsec);toast('Credenciais do Strava salvas. Falta autorizar em Ajustes → Strava.')}
   }catch(e){toast(e.message||'Não foi possível salvar as conexões.')}
 }
 function rerenderSettings(){if($('#sheet form[data-form="settings"]')){readCatDraft();renderSettings()}}
@@ -2270,7 +2235,7 @@ function workoutModal(w,date,mode){
 }
 function renderWorkout(){
   const w=UI.draft,t=WT[w.type]||WT.other,d=pd(w.date);
-  const h=`<h2>${esc(w.title||t.n)}</h2><p class="muted small" style="margin:-8px 0 12px">${w.type==='other'&&w.sport?esc(sportPT(w.sport)):t.n} · ${dayCap(DOWF[d.getDay()])}, ${fmtD(w.date)}${w.source==='strava'?' · Strava':''}</p>
+  const h=`<h2>${esc(w.title||t.n)}</h2><p class="muted small" style="margin:-8px 0 12px">${w.type==='other'&&w.sport?esc(sportPT(w.sport)):t.n} · ${dayCap(DOWF[d.getDay()])}, ${fmtD(w.date)}</p>
    <div class="w-facts">${wSummary(w)}</div>
    <form class="form" data-form="workout">
    <div class="field"><label for="w-title">Nome</label><input type="text" id="w-title" value="${esc(w.title||'')}" placeholder="${esc(t.n)}"></div>
@@ -2436,14 +2401,11 @@ const A={
   'w-copy':()=>{readDraft();const t=(UI.draft.title||'').toLowerCase();const prev=sortedW().find(x=>x.id!==UI.draft.id&&x.type==='strength'&&(x.exercises||[]).some(e=>e.name)&&(!t||String(x.title).toLowerCase()===t));
     if(!prev){toast(t?`Nenhum treino anterior chamado "${UI.draft.title}".`:'Nenhum treino de musculação anterior com exercícios.');return}
     UI.draft.exercises=JSON.parse(JSON.stringify(prev.exercises));if(!UI.draft.title)UI.draft.title=prev.title;renderWorkout();toast(`Copiado de ${prev.title||'treino'} (${fmtD(prev.date)})`)},
-  'strava-sync':()=>syncStrava(true),
   'notification-settings':()=>notificationModal(),
   'prepare-installation':(d,el)=>cloudAction(()=>window.CompassoLocal.cloud.prepareInstallation(),el,'Acesso preparado por 10 minutos. Agora use Compartilhar → Adicionar à Tela de Início.'),
   'push-enable':(d,el)=>cloudAction(()=>window.CompassoLocal.cloud.enablePush(),el,'Notificações ativadas neste aparelho.'),
   'push-disable':(d,el)=>cloudAction(()=>window.CompassoLocal.cloud.disablePush(),el,'Notificações desativadas neste aparelho.'),
   'push-test':(d,el)=>cloudAction(()=>window.CompassoLocal.cloud.testPush(),el,'Aviso enviado. Confira as notificações do aparelho.'),
-  'cloud-strava-connect':(d,el)=>cloudAction(()=>window.CompassoLocal.cloud.authorizeStrava(),el),
-  'cloud-strava-disconnect':(d,el)=>cloudAction(()=>window.CompassoLocal.cloud.disconnectStrava(),el,'Strava desconectado.'),
   'plan-new':d=>planModal(null,d&&d.wd),
   'plan-seed':d=>planModal(null,null,{type:d.type,days:d.days?d.days.split(',').map(Number):[],durMin:+d.dur||'',km:+d.km||''}),
   'w-target':d=>{const old=weekTarget();putMeta('settings',{...S.settings,workoutTarget:+d.v});toast(`Meta: ${d.v} treinos por semana`,{label:'Desfazer',fn:()=>putMeta('settings',{...S.settings,workoutTarget:old})})},
@@ -2460,9 +2422,6 @@ const A={
   'lc-signout':(d,el)=>cloudAction(()=>window.CompassoLocal&&window.CompassoLocal.signOut(),el),
   'lc-reveal':()=>{const L=window.CompassoLocal;L&&L.server&&L.server.reveal().catch(e=>toast(e.message))},
   'lc-backup':()=>{const L=window.CompassoLocal;L&&L.server&&L.server.backupNow().then(f=>{toast(f?'Backup salvo em '+f:'Ainda não há dados para salvar.');rerenderSettings()}).catch(e=>toast(e.message))},
-  'sv-authorize':async()=>{const L=window.CompassoLocal;if(!L||!L.server)return;const id=fv('f-svid'),sec=fv('f-svsec'),st=(L.server.info()||{}).strava||{};
-    try{if(sec||id!==st.clientId||!st.hasCredentials)await L.server.saveStrava(id,sec);L.server.authorizeStrava()}catch(e){toast(e.message||'Não foi possível salvar o Strava.')}},
-  'sv-disconnect':()=>{const L=window.CompassoLocal;if(!L||!L.server)return;L.server.disconnectStrava().then(()=>{SV.off=true;SV.err=null;SV.at=0;schedule();toast('Strava desconectado.');rerenderSettings()}).catch(e=>toast(e.message))},
 };
 document.addEventListener('click',e=>{
   const el=e.target.closest('[data-act]');
@@ -2503,7 +2462,7 @@ document.addEventListener('submit',async e=>{
   if(k==='goal'){const old=S.goals.find(x=>x.id===id)||{};const tg=fv('f-target');
     const per=fv('f-period')||old.period||'none';const cv0=document.getElementById('f-current')?(+fv('f-current')||0):(old.id?gCur(old):0);const prog={...(old.prog||{})};if(per!=='none')prog[perRange(per).key]=cv0;
     put('goals',id,{mode:fv('f-mode')||(old.id?goalMode(old):'manual'),start:fv('f-start')||String(old.start||old.createdAt||now).slice(0,10),title:fv('f-title'),cat:fv('f-cat')||old.cat||catList()[0].id,period:per,prog,deadline:per==='none'?fv('f-deadline'):'',current:per==='none'?cv0:(+old.current||0),target:tg===''?(document.getElementById('f-target')?null:(old.target??null)):+tg,unit:document.getElementById('f-unit')?fv('f-unit'):(old.unit||''),notes:document.getElementById('f-notes')?fv('f-notes'):(old.notes||''),done:!!(document.getElementById('f-done')||{}).checked,createdAt:old.createdAt||now})}
-  if(k==='settings'){const sk=document.getElementById('f-skey');if(sk&&sk.value.trim()&&window.CompassoLocal)window.CompassoLocal.strava.setKey(sk.value);saveConn(UI.connDraft)}
+  if(k==='settings'){saveConn(UI.connDraft)}
   if(k==='workout'){readDraft();const w=UI.draft;
     const exs=w.type==='strength'?w.exercises.filter(e=>e.name.trim()).map(e=>({name:e.name.trim(),sets:(e.sets||[]).filter(s=>s.reps!==''||s.kg!=='').map(s=>({reps:s.reps===''?'':+s.reps,kg:s.kg===''?'':+s.kg}))})):[];
     if(UI.draftMode==='plan'){
@@ -2848,6 +2807,7 @@ main{padding-bottom:calc(12px + 62px + 36px + 24px + env(safe-area-inset-bottom,
 <script src="compasso-tasks.js"></script><link rel="stylesheet" href="compasso-tasks.css">
 <script src="compasso-hub.js"></script><link rel="stylesheet" href="compasso-hub.css">
 <script src="compasso-celebrate.js"></script>
+<link rel="stylesheet" href="health-sync.css">
 <script src="health-sync.js"></script>
 <script src="account-delete.js"></script>
 <script>
@@ -2869,7 +2829,6 @@ render();
         S[col]=snap.docs.filter(x=>x.exists).map(x=>({id:x.id,...x.data()})).map(col==='workouts'?normW:x=>x);
         if(!snap.metadata.fromCache){loadedCols.add(col);if(loadedCols.size>=5)dbState='ok';
           if(dbState==='ok'&&!inicioChecked){inicioChecked=true;setTimeout(applyInicio,400)}
-          if(col==='workouts'&&!SV.auto&&mcp){SV.auto=true;syncStrava(false)}
           if(col==='workouts'&&window.COMPASSO_HEALTH){COMPASSO_HEALTH.onWorkouts();COMPASSO_HEALTH.onDataReady()}}
         schedule();
       },onErr);
@@ -2877,7 +2836,7 @@ render();
     db.collection('habitlog').onSnapshot(snap=>{S.logs=Object.fromEntries(snap.docs.map(x=>[x.id,x.data()]));schedule()},onErr);
     db.doc('meta/categories').onSnapshot(s=>{S.cats=s.exists?(s.data().items||[]):[];schedule()},onErr);
     db.doc('meta/settings').onSnapshot(s=>{if(s.exists)S.settings={workoutTarget:4,...s.data()};schedule()},onErr);
-  }else if(mcp){SV.auto=true;syncStrava(false)}
+  }
   if(mcp){const t=new Date();const s=new Date(t.getFullYear(),t.getMonth(),t.getDate());const m0=monOf(s);watchCal('soon',m0,addD(m0,15))}
   schedule();
 })();

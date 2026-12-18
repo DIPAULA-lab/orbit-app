@@ -45,11 +45,11 @@ Aplicado. Capability **HealthKit**, só leitura, sem Clinical Health Records e s
 </plist>
 ```
 
-`ios/App/App/Info.plist`: `CFBundleDisplayName` é `Orbit`. A purpose string de leitura está aplicada, igual ao texto do `CONSENT_IOS` em `public/health-sync.js`. **Não** há `NSHealthUpdateUsageDescription`. **Não** há `healthkit` em `UIRequiredDeviceCapabilities` (a lista continua só com `armv7`). A integração é opcional.
+`ios/App/App/Info.plist`: `CFBundleDisplayName` é `Orbit`. A purpose string de leitura está aplicada, igual ao texto abaixo: a sincronização fica na conta do Orbit na nuvem, e a pessoa pode desconectar e apagar os treinos importados a qualquer momento. **Não** há `NSHealthUpdateUsageDescription`. **Não** há `healthkit` em `UIRequiredDeviceCapabilities` (a lista continua só com `armv7`). A integração é opcional.
 
 ```xml
 <key>NSHealthShareUsageDescription</key>
-<string>O Orbit lê os seus treinos no app Saúde (tipo, data, horário e duração) para marcar automaticamente os hábitos de treino e contar para as suas metas. Esses treinos são sincronizados com a sua conta do Orbit na nuvem (Supabase), para que você os veja em todos os seus aparelhos. O Orbit não grava nada no app Saúde, não vende seus dados e não os usa para publicidade.</string>
+<string>O Orbit lê os treinos do app Saúde (tipo, data, hora e duração) para marcar seus hábitos de treino e contar para as metas. Esses treinos são sincronizados com a sua conta do Orbit na nuvem. Você pode desconectar e apagar os treinos importados a qualquer momento, em Ajustes. Nada é usado para publicidade.</string>
 ```
 
 O iOS não informa se a leitura foi negada. O app trata “sem dados” como estado normal.
@@ -123,19 +123,28 @@ O plugin já traz a `<queries>` do `com.google.android.apps.healthdata`, a activ
 
 ### `health_connect_privacy_policy_url` — pendente
 
-A string **não está configurada**. `public/privacidade.html` não existe no repositório. `https://compasso-dipaula.pages.dev/privacidade.html` responde HTTP 200, mas o corpo é o próprio app Orbit (`<title>Orbit</title>`), não uma política: a Pages devolve o `index` para um caminho que não está em `public/`. Apontar o Health Connect para essa URL abriria o app, não o texto da spec (seção 7.2).
+A string **não está configurada**. O app já tem `public/privacidade.html`. A URL pública do Lançamento, quando existir, entra em `PRIVACY_POLICY_URL` e nesta string. Até lá, a activity de rationale do plugin não aponta para essa página.
 
 Sem a string, a activity de rationale do plugin cai em `www/privacypolicy.html` dentro dos assets. Esse HTML também não existe, então o link “Privacy policy” abre uma página vazia até o Lançamento publicar a URL final e ela entrar em `strings.xml`.
 
 ### Texto da rationale e da declaração no Play Console
 
-> O Orbit lê os treinos que você registrou no Health Connect (tipo, data, horário e duração) para marcar automaticamente seus hábitos de treino e contar para suas metas. Esses treinos são sincronizados com a sua conta do Orbit na nuvem (Supabase), para que você os veja em todos os seus aparelhos. Você escolhe o que compartilhar e pode desconectar e apagar os dados importados a qualquer momento no Orbit. Os dados não são vendidos nem usados para publicidade.
+> O Orbit lê os treinos da Conexão Saúde (tipo, data, hora e duração) para marcar seus hábitos de treino e contar para as metas. Esses treinos são sincronizados com a sua conta do Orbit na nuvem. Você pode desconectar e apagar os treinos importados a qualquer momento, em Ajustes. Nada é usado para publicidade.
 
 ### Declaração Health Connect / Data safety
 
 Declarar só o que o app lê: **Exercise**, mais o acesso ao histórico. Não declarar Distance, Active calories, Heart rate, Sleep nem rota. Health apps: “Activity and Fitness”. Data safety: Fitness info, coletado, finalidade funcionalidade do app, sem venda e sem publicidade. A opção “users can request that data be deleted” só se o fluxo de exclusão de conta que já existe no app for o que vai na build nativa. Conferir antes de marcar.
 
-Android 13 ou inferior precisa do app Health Connect instalado. O Ajustes provisório mostra o link da Play Store (`com.google.android.apps.healthdata`) quando `Health.isAvailable()` vem falso.
+Android 13 ou inferior precisa do app Conexão Saúde instalado. Quando `Health.isAvailable()` vem falso, Ajustes mostra **Conexão Saúde · não instalada**, com o logo oficial e o link da Play Store (`com.google.android.apps.healthdata`).
+
+### Abrir ajustes
+
+- **Android:** `Health.openHealthConnectSettings()` abre a tela da Conexão Saúde (permissões ou instalação). Se a chamada falhar, o fallback é a ficha na Play Store. O plugin documenta que este método não faz nada no iOS.
+- **iOS:** `App.openUrl({ url: 'app-settings:' })` abre a página do app nos Ajustes. O HealthKit não publica uma URL para a lista de permissão de leitura (`getRequestStatusForAuthorization` só diz se o pedido já foi apresentado, não se a leitura foi negada). Não usar esquemas privados (`prefs:`).
+
+### Ícone do app Saúde
+
+A licença "Developer Artwork License Agreement for HealthKit" não permite versionar nem distribuir o ícone fora da interface de um app iOS de quem é membro do Apple Developer Program. `public/apple-health-icon.png` está no `.gitignore`. No empacotamento do iOS, quem tem a licença copia o PNG oficial (SHA256 `83be5922e0e48ff8f46889b98a18bc2a56d3ac1ae77da7495d277d4a71a81ce6`, sem alterar os bytes) para o `www` do app, com esse nome. O site e a PWA não pedem o arquivo. Os dois logos da Conexão Saúde estão em `public/` e o teste confere o SHA256.
 
 ### Manifest merged
 

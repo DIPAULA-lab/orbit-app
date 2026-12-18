@@ -5,5 +5,5 @@
     <string name="package_name">com.dipaula.orbit</string>
     <string name="custom_url_scheme">com.dipaula.orbit</string>
     <!-- health_connect_privacy_policy_url de propósito ausente.
-         public/privacidade.html não existe. A URL de produção devolve o app, não a política. -->
+         public/privacidade.html existe. A URL pública do Lançamento entra aqui quando for a definitiva. -->
 </resources>
