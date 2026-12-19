@@ -52,7 +52,7 @@ assert(read('../AGENTS.md').includes('Tipografia: Helvetica Neue em tudo, inclus
 assert(!/logo\.svg|>Ajustes<\/button>|home-dt|gl-dot|hábitos feitos no dia/.test(original),'header icons only, no date block, no goal dot, no habit legend');
 assert(!/esc\(cs\.t\)\}<\/p>/.test(original),'no calendar status footer ("Agenda do Compasso")');
 const dayJs=read('../public/compasso-day.js');assert(/DOW_TITULO=\['Domingo','Segunda','Terça','Quarta','Quinta','Sexta','Sábado'\]/.test(dayJs)&&!/'Ontem':dayCap\(DOWF/.test(dayJs),'day title without -feira');
-assert(/\.hb-habs\{display:grid;grid-template-columns:repeat\(3,minmax\(0,1fr\)\);gap:8px\}/.test(read('../public/compasso-hub.css')),'habit cards three per row');
+assert(/\.hb-habs\{display:grid;grid-template-columns:repeat\(2,minmax\(0,1fr\)\);gap:12px\}/.test(read('../public/compasso-hub.css')),'habit cards two per row');
 // o seletor de cor e ícone tem caminho: Ajustes › Categorias (editar e criar) e o menu do +
 assert(/data-act="category-edit"/.test(original)&&/data-act="category-new" data-from="settings"/.test(original)&&/it\('category-new'/.test(original),'category picker reachable from Ajustes and the + menu');
 console.log('OK: production scripts, real adapter, deadline urgency (direção B), measured strike fragments, original appearance tokens, ajustes de 1/12.');
