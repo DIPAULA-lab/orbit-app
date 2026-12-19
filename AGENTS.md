@@ -10,6 +10,10 @@ Instrução permanente do usuário para este projeto:
 
 Para alterações estruturais já solicitadas, reorganizar os componentes existentes sem redesenhá-los. Se uma melhoria depender de mudar sua aparência, mantê-la fora da implementação até um pedido visual explícito.
 
+## Gate R5 da Home (aprovado pelo Matheus em 19/12/2026)
+
+O Gate R5 da Home passa a ser o padrão oficial: as 4 telas aprovadas (visão geral, hábitos em grade 2×2, metas e treinos, e o estado rolado "A Seguir"), as pílulas de urgência da direção B e a paleta de áreas já em uso no aplicativo. As demais travas permanecem: zero redesenho não autorizado, prévia quando a validação estiver pendente, e nada vai para a `main` ou para produção sem o OK direto do Matheus.
+
 ## Padrão de movimento aprovado do Compasso
 
 Esta é uma regra permanente para novas funcionalidades, protótipos e alterações do aplicativo. Reutilizar o padrão aprovado; não criar efeitos independentes por tela.

@@ -7,8 +7,8 @@ const T=MO.duration,EZ=MO.easing;
 const RM=matchMedia('(prefers-reduced-motion: reduce)');
 const Q=new URLSearchParams(location.search);
 const STILL=Q.has('still');
-// tela opcional de prova social, atrás da flag (?prova=1); sem ela a trilha segue com as 7 telas
-const PROVA=Q.get('prova')==='1';
+// v1: prova social fica fora do fluxo (nem no padrão, nem com ?prova=1)
+const PROVA=false;
 // no app (public/inicio.html) a trilha envia o link de verdade pela página do Compasso; na prévia nada sai daqui
 const APP=!!window.COMPASSO_INICIO;
 const calm=()=>STILL||RM.matches;
@@ -179,7 +179,7 @@ const SUG={
   estudo:['Estudar 30 minutos','Revisar anotações','Praticar um idioma'],
   lazer:['Jogar bola','Pedalar 30 min.','Tempo sem celular']
 };
-const BASE=[{id:'fin',name:'Minhas Finanças',pal:'fin'},{id:'saude',name:'Minha Saúde',pal:'saude'},{id:'vida',name:'Minha Vida Pessoal',pal:'vida'},{id:'trab',name:'Meu Trabalho',pal:'trab'}];
+const BASE=[{id:'saude',name:'Minha Saúde',pal:'saude'},{id:'vida',name:'Minha Vida Pessoal',pal:'vida'},{id:'trab',name:'Meu Trabalho',pal:'trab'}];
 const DAYS=['s','t','q','q','s','s','d'],DAYN=['segunda','terça','quarta','quinta','sexta','sábado','domingo'];
 const MES=['jan','fev','mar','abr','mai','jun','jul','ago','set','out','nov','dez'];
 const MESN=['janeiro','fevereiro','março','abril','maio','junho','julho','agosto','setembro','outubro','novembro','dezembro'];
@@ -396,7 +396,7 @@ function popIn(el,delay=0,from=.4){
 }
 // toque: afunda já no aperto e volta com a mola ao soltar
 stage.addEventListener('pointerdown',e=>{
-  let b=e.target.closest('.cta,.acard,.aedit,.hp,.add,.fq button,.days button,.mdays button,.months button,.radio,.time,.acc-btn,.ipill.plus');
+  let b=e.target.closest('.cta,.acard,.aedit,.hp,.add,.fq button,.days button,.mdays button,.months button,.radio,.time,.acc-btn,.ipill.plus,#skip-areas');
   if(!b||b.getAttribute('aria-disabled')==='true'||calm())return;
   // cartão de área: afunda o cartão junto com o lápis (o .arow inteiro), para os dois se moverem juntos
   if(b.matches('.acard')&&b.parentElement.matches('.arow'))b=b.parentElement;
@@ -447,7 +447,7 @@ function stopEnergy(now){
 
 /* ---------- navegação ---------- */
 const top=$('#top'),cta=$('#cta'),skip=$('#skip'),logo=$('#logo'),pw=$('#pw');
-const SCR={w:$('#s-w'),a:$('#s-a'),b:$('#s-b'),c:$('#s-c'),d:$('#s-d'),e:$('#s-e'),p:$('#s-p'),f:$('#s-f')};
+const SCR={w:$('#s-w'),a:$('#s-a'),b:$('#s-b'),c:$('#s-c'),d:$('#s-d'),e:$('#s-e'),f:$('#s-f')};
 function chrome(name){
   top.classList.toggle('on',name!=='w'&&name!=='e');
   skip.classList.toggle('off',name==='f');
@@ -455,6 +455,8 @@ function chrome(name){
   cta.classList.toggle('small',name==='w');
   cta.textContent=name==='w'?'Começar agora':'Próximo';
   cta.setAttribute('aria-disabled',String(name==='a'&&!st.sel.size));
+  const skipAreas=$('#skip-areas');
+  if(skipAreas)skipAreas.hidden=name!=='a'||!!st.sel.size;
   const pwOn=name==='w'||name==='f';
   pw.classList.toggle('off',!pwOn);
   pw.inert=!pwOn;
@@ -940,7 +942,7 @@ function organize(){
   // se ainda havia ícone por aparecer, ele termina de aparecer já flutuando
   $$('#chips .chip').forEach(c=>c.getAnimations().forEach(a=>{if(!(window.CSSAnimation&&a instanceof CSSAnimation))a.finish()}));
   wander();
-  setTimeout(()=>{organize.busy=false;if(alive(id))go(PROVA?'p':'f',{keepChips:!PROVA})},calm()?0:120);
+  setTimeout(()=>{organize.busy=false;if(alive(id))go('f',{keepChips:true})},calm()?0:120);
 }
 let wanderRAF=0;
 function stopWander(){cancelAnimationFrame(wanderRAF);wanderRAF=0}
@@ -1042,12 +1044,11 @@ function enterStd(scr,cont=false){
 }
 const ENTER={
   w:(id,dir)=>{if(dir<0){st.wstep=5;wtext.innerHTML='';stopEnergy(true);logoAt(2);if(!calm())anim(logo,[{opacity:0},{opacity:1}],{duration:T.state});wSeq(id,5,true)}else wSeq(id,st.wstep||0)},
-  a:()=>{renderAreas();const d=enterStd(SCR.a),els=[...$$('#areas .arow'),$('#outra-l'),$('#outra')];els.forEach((c,i)=>riseIn(c,(calm()?0:d+300)+i*60));revealCta(d+300+els.length*60+450)},
+  a:()=>{renderAreas();const d=enterStd(SCR.a),els=[...$$('#areas .arow'),$('#outra-l'),$('#outra'),$('#skip-areas')];els.forEach((c,i)=>riseIn(c,(calm()?0:d+300)+i*60));revealCta(d+300+els.length*60+450)},
   b:id=>enterB(id),
   c:(id,dir,cont)=>{renderC();const d=enterStd(SCR.c,cont),secs=$$('#c-list .sec');secs.forEach((s,i)=>riseIn(s,(calm()?0:d+300)+i*90));revealCta(d+300+secs.length*90+450)},
   d:()=>{renderD();const d=enterStd(SCR.d),secs=$$('#d-list .sec');secs.forEach((s,i)=>riseIn(s,(calm()?0:d+300)+i*90));revealCta(d+300+secs.length*90+450)},
   e:id=>enterE(id),
-  p:()=>{const d=enterStd(SCR.p);fadeIn($('.src',SCR.p),d+360);revealCta(d+900)},
   f:()=>enterF()
 };
 
@@ -1064,13 +1065,16 @@ cta.addEventListener('click',()=>{
   else if(c==='c'){commitEdits();go(chosen().length?'d':'e')}
   else if(c==='d')go('e');
   else if(c==='e')organize();
-  else if(c==='p')go('f');
 });
 $('#back').addEventListener('click',()=>{
-  const c=st.cur,back=chosen().length?'d':st.sel.size?'c':'a',to={a:'w',b:'a',c:'b',d:'c',e:back,p:back,f:back}[c];
+  const c=st.cur,back=chosen().length?'d':st.sel.size?'c':'a',to={a:'w',b:'a',c:'b',d:'c',e:back,f:back}[c];
   if(to)go(to,{dir:-1});
 });
 skip.addEventListener('click',()=>go('f'));
+$('#skip-areas').addEventListener('click',()=>{
+  // sem área escolhida, pula hábitos e abre a conta; o app usa a categoria padrão Geral
+  if(!st.sel.size)go('f');
+});
 
 /* ---------- conta ----------
    Na prévia nada é enviado. No app, o pedido do link vai para a página do Compasso (que fala com o
@@ -1191,8 +1195,9 @@ function areaSheet(o){
   <form class="form" id="aform" novalidate autocomplete="off">
    <div class="field"><label for="an">Nome da área</label><input type="text" id="an" maxlength="28" autocomplete="off" enterkeyhint="done" value="${esc(name)}" aria-describedby="an-hint"><p class="hint" id="an-hint" role="status"></p></div>
    <div class="field"><span class="lbl" id="ac-l">Cor</span><div class="sw-grid" id="acolors" role="radiogroup" aria-labelledby="ac-l">${AREA_COLORS.map(([id,n])=>`<button type="button" class="sw" role="radio" aria-checked="${id===ash.color}" tabindex="${id===ash.color?0:-1}" aria-label="${n}" data-sw="${id}" style="--sw:var(--area-${id}-base)"></button>`).join('')}</div></div>
-   <div class="field"><span class="lbl" id="ai-l">Ícone</span>
-    <div class="ic-pick" id="aicons" role="radiogroup" aria-labelledby="ai-l"></div></div>
+   <div class="field"><label for="ai-q">Ícone</label>
+    <input type="search" id="ai-q" placeholder="Buscar ícone" autocomplete="off" enterkeyhint="search">
+    <div class="ic-pick" id="aicons" role="radiogroup" aria-label="Ícone da área"></div></div>
    <div class="sheet-foot"><div class="r"><button type="submit" class="btn primary" id="asave">Salvar</button></div></div>
   </form>`;
   paintSheet(true);
@@ -1202,7 +1207,7 @@ function areaSheet(o){
 function paintSheet(icons){
   AS.querySelectorAll('[data-sw]').forEach(b=>{const on=b.dataset.sw===ash.color;b.setAttribute('aria-checked',on);b.tabIndex=on?0:-1});
   const box=$('#aicons');box.style.setProperty('--ap',`var(--area-${ash.color}-pill)`);box.style.setProperty('--ai',`var(--area-${ash.color}-ink)`);
-  if(icons)box.innerHTML=iconGrid(ash.icon,'');
+  if(icons)box.innerHTML=iconGrid(ash.icon,$('#ai-q')?.value||'');
   else box.querySelectorAll('[data-ic]').forEach(b=>{const on=b.dataset.ic===ash.icon;b.setAttribute('aria-checked',on);b.tabIndex=on?0:-1});
   $('#asave').setAttribute('aria-disabled',String(!cleanName($('#an').value)));
 }
@@ -1243,6 +1248,10 @@ AM.addEventListener('input',e=>{
     const name=e.target.value,redo=ash.followIcon;
     if(ash.followColor)ash.color=PAL[palFor(name)].area;if(ash.followIcon)ash.icon=suggestIcon(name);
     paintSheet(redo)}
+  if(e.target.id==='ai-q')paintSheet(true);
+});
+AM.addEventListener('focusin',e=>{
+  if(e.target.id==='ai-q')e.target.scrollIntoView({block:'start'});
 });
 AM.addEventListener('pointerdown',e=>{const b=e.target.closest('.sw,.ic-it,.add-x,#asave');if(!b||calm())return;b._press?.cancel();
   b._press=anim(b,[{transform:'scale(1)'},{transform:`scale(${b.matches('.sw')?.92:.94})`}],{duration:T.tap,easing:EZ.standard,fill:'forwards'});

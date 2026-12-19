@@ -2,7 +2,9 @@
 /* faixa da semana: número do dia dentro de um anel fino */
 .hb-strip{margin:2px 0 12px}
 .hb-strip .dp-strip{padding-bottom:0;border-bottom:0}
-.hb-strip .dp-day{min-height:70px;gap:4px}
+.hb-strip .dp-day{position:relative;min-height:70px;gap:4px}
+/* alvo 44×60 nas colunas dos dias, sem mudar o desenho do anel */
+.hb-strip .dp-day::after{content:"";position:absolute;left:50%;top:50%;width:max(100%,var(--touch-min));height:max(100%,60px);transform:translate(-50%,-50%)}
 .hb-num{position:relative;display:grid;place-items:center;width:36px;height:36px}
 .hb-num b{position:relative;font-family:var(--f-num);font-size:16px;font-weight:700;letter-spacing:-.02em;font-variant-numeric:tabular-nums lining-nums}
 .hb-dr{position:absolute;inset:0;width:100%;height:100%;transform:rotate(-90deg)}
@@ -46,10 +48,10 @@
 .hb-mini:focus-visible,.hb-hab:focus-visible{outline:2px solid var(--ink);outline-offset:2px}
 .hb-l{width:100%;font-size:13px;font-weight:500;line-height:1.25;color:var(--ink);overflow-wrap:anywhere}
 .hb-mini .hb-ring,.hb-hab .hb-ring{align-self:center;margin-top:12px}
-/* 2 · hábitos em 3 colunas (também em 375): contagem no topo, nome em até 2 linhas, anel de 56 embaixo.
-   Os cartões de uma linha têm a mesma altura; o anel desce para o pé e fica a pelo menos 14px do nome. */
-.hb-habs{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px}
-.hub .hb-hab{align-items:center;text-align:center;padding:14px 10px}
+/* 2 · hábitos em grade 2×2 (Gate R5): mais hábitos crescem em linhas, sem card "Ver todos".
+   Contagem no topo, nome em até 2 linhas, anel de 56 embaixo. */
+.hb-habs{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px}
+.hub .hb-hab{align-items:center;text-align:center;padding:14px 10px;min-height:140px}
 .hb-hab .hb-l{margin-bottom:14px;font-size:13px;overflow-wrap:break-word;hyphens:manual;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
 .hb-hab .hb-ring{margin-top:auto}
 /* 3 · metas com a pílula da área e treinos */
@@ -65,9 +67,9 @@
 /* chips de treino: o mesmo componente de Progresso › Treinos (index.html, .st-types) */
 .hb-chips{display:flex;gap:8px;flex-wrap:nowrap;overflow-x:auto;scrollbar-width:none;margin:-4px -10px 4px;padding:4px 12px}
 .hb-chips::-webkit-scrollbar{display:none}
-/* bolinhas do carrossel: desenho de 7px, alvo de 24×44 lado a lado (sem sobreposição) */
+/* bolinhas do carrossel: desenho de 7px, alvo de 44×44 */
 .hb-dots{display:flex;justify-content:center;margin:4px 0 0}
-.hb-dots button{display:grid;place-items:center;width:24px;height:44px;padding:0;border:0;background:none;cursor:pointer}
+.hb-dots button{display:grid;place-items:center;width:var(--touch-min);height:var(--touch-min);padding:0;border:0;background:none;cursor:pointer}
 .hb-dots i{display:block;width:7px;height:7px;border-radius:50%;background:var(--line-2)}
 .hb-dots button[aria-selected="true"] i{background:var(--ink)}
 .hb-dots button:focus-visible{outline:2px solid var(--ink);outline-offset:-8px;border-radius:12px}
@@ -75,7 +77,7 @@
 .hb-next{margin:6px 2px 12px}
 /* linha de apoio da agenda e das tarefas: ponto de 8px na cor gráfica e o nome em 11px */
 .dp .it .src{display:flex;align-items:center;gap:5px;font-size:11px;color:var(--ink-3)}
-.src-dot{width:8px;height:8px;border-radius:50%;flex:none}
+.src-dot,.dp-sub .chip i.src-dot{width:8px;height:8px;border-radius:50%;flex:none;background:currentColor}
 .dp-sub{font-size:11px}
 /* a área da tarefa é a mesma em Tarefas, na Agenda e no plano do dia: ponto de 8px e o nome em 11px ink-3 */
 .dp-sub .chip,.row .meta .chip{font-size:11px;color:var(--ink-3)}
