@@ -287,6 +287,18 @@ assert.deepEqual(deletedDb, ['compasso-db']);
 assert.deepEqual([...errors], ['push_unsubscribe_failed', 'caches_failed']);
 assert.equal(cleared.includes('session'), true);
 assert.equal(cleared.includes('cookie'), true);
+assert.match(browser, /__Host-orbit-install=\; Path=\/; Max-Age=0; Secure; SameSite=Strict/);
+assert.match(browser, /__Host-compasso-install=\; Path=\/; Max-Age=0; Secure; SameSite=Strict/);
+const shimDelete = read('../public/compasso-shim.js');
+assert.match(shimDelete, /function clearHealthLedgerCache/);
+assert.match(shimDelete, /orbit:health-ledger/);
+assert.match(shimDelete, /compasso:health-ledger/);
+assert.match(shimDelete, /__Host-orbit-install/);
+assert.match(shimDelete, /__Host-compasso-install/);
+const releaseAt = shimDelete.indexOf('async releaseSession()');
+const releaseBody = shimDelete.slice(releaseAt, shimDelete.indexOf('window.CompassoLocal', releaseAt));
+assert.ok(releaseBody.includes('clearHealthLedgerCache()'), 'a exclusão de conta limpa o ledger');
+assert.ok(releaseBody.includes('Installation.clear()'), 'a exclusão de conta limpa o cookie de instalação');
 
 const googleLog = [];
 let googleCalls = 0;

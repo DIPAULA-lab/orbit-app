@@ -1,5 +1,10 @@
 import { createClient } from 'npm:@supabase/supabase-js@2.118.0';
 
+// O ticket de instalação vive no cookie do app (origem própria), não nesta função.
+// Fase F1: o cliente emite __Host-orbit-install, lê esse nome com fallback para
+// __Host-compasso-install e, no logout/revogação, limpa os dois. A pasta da função
+// permanece com o nome atual até um PR separado.
+
 const BASE=Deno.env.get('SUPABASE_URL')!;
 const SERVICE=Deno.env.get('SUPABASE_SERVICE_ROLE_KEY')!;
 const hash=async(text:string)=>Array.from(new Uint8Array(await crypto.subtle.digest('SHA-256',new TextEncoder().encode(text)))).map(x=>x.toString(16).padStart(2,'0')).join('');

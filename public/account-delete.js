@@ -181,6 +181,7 @@
       indexedDB: typeof indexedDB !== 'undefined' ? indexedDB : null,
       caches: typeof caches !== 'undefined' ? caches : null,
       clearCookie: function () {
+        document.cookie = '__Host-orbit-install=; Path=/; Max-Age=0; Secure; SameSite=Strict';
         document.cookie = '__Host-compasso-install=; Path=/; Max-Age=0; Secure; SameSite=Strict';
       },
     });

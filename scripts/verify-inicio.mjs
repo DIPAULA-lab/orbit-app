@@ -99,9 +99,9 @@ const src=normLine+prelude+maps+apply;
 function run(payload,cats,habits=[]){
   const messages=[],meta=[],puts=[];let n=0;
   const S={cats:cats.map(c=>({...c})),habits:[...habits]};
-  const localStorage={data:{'compasso:inicio:escolhas':JSON.stringify(payload)},getItem(k){return this.data[k]??null},removeItem(k){delete this.data[k]},setItem(k,v){this.data[k]=String(v)}};
+  const localStorage={data:{'orbit:inicio:escolhas':JSON.stringify(payload)},getItem(k){return this.data[k]??null},removeItem(k){delete this.data[k]},setItem(k,v){this.data[k]=String(v)}};
   vm.runInNewContext(src+'\napplyInicio()',{S,localStorage,LUCIDE:{wallet:1,layers:1,book:1,'heart-pulse':1,user:1,briefcase:1,house:1,football:1},today:()=>'2026-12-02',uid:()=>'c'+(++n),put:(col,id,data)=>puts.push({col,id,data}),putMeta:(name,data)=>meta.push(data.items),toast:msg=>messages.push(msg)});
-  return {messages,meta,puts,gone:localStorage.data['compasso:inicio:escolhas']};
+  return {messages,meta,puts,gone:localStorage.data['orbit:inicio:escolhas']};
 }
 const none=run({v:2,areas:[{nome:'Saude',pal:'saude'}],habitos:[]},[{id:'1',name:'Saúde',c:'azul'}]);
 assert.deepEqual(none.messages,[]);assert.deepEqual(none.meta,[]);assert.equal(none.gone,undefined);
@@ -168,3 +168,85 @@ assert.match(pwSummary[0],/min-height:\s*44px/);
 assert.match(pwSummary[0],/box-sizing:\s*border-box/);
 assert.match(pwSummary[0],/padding:\s*14px 12px/);
 console.log('OK: entrar com senha discreto, magic link intacto, sem cadastro e sem vazar se o e-mail existe.');
+
+const migrateSrc=read('../public/orbit-migrate.js');
+const inicioHtmlTheme=inicioHtml;
+const FIXED=['data:v1','google-token','google-consented','strava-key','health-link','theme','rhythm-hide','tarefas:recolhidas','taskgroup','celebrated','inicio:escolhas','inicio:feito','inicio:codigo'];
+function memoryStorage(initial){
+  const data=Object.assign({},initial);
+  return {
+    data,
+    get length(){return Object.keys(data).length},
+    key(i){return Object.keys(data)[i]||null},
+    getItem(k){return Object.prototype.hasOwnProperty.call(data,k)?data[k]:null},
+    setItem(k,v){data[k]=String(v)},
+    removeItem(k){delete data[k]}
+  };
+}
+function runMigrate(store,userId){
+  const sandbox={localStorage:store,window:{},globalThis:{}};
+  sandbox.window=sandbox;sandbox.globalThis=sandbox;
+  vm.runInNewContext(migrateSrc,sandbox,{filename:'orbit-migrate.js'});
+  if(userId&&sandbox.ORBIT_STORAGE&&typeof sandbox.ORBIT_STORAGE.migrateLedger==='function')sandbox.ORBIT_STORAGE.migrateLedger(userId);
+  return sandbox.ORBIT_STORAGE;
+}
+assert.match(html,/src="orbit-migrate\.js"/);
+assert.ok(html.indexOf('src="orbit-migrate.js"')<html.indexOf('compasso:theme')||html.indexOf('src="orbit-migrate.js"')<html.indexOf('orbit:theme'),'a migração corre antes da leitura do tema em index.html');
+assert.ok(html.indexOf('src="orbit-migrate.js"')<html.indexOf('src="compasso-shim.js"'),'a migração corre antes do shim');
+assert.ok(html.indexOf('src="orbit-migrate.js"')<html.indexOf('src="health-sync.js"'),'a migração corre antes da saúde');
+assert.match(inicioHtmlTheme,/src="orbit-migrate\.js"/);
+assert.ok(inicioHtmlTheme.indexOf('src="orbit-migrate.js"')<inicioHtmlTheme.indexOf('orbit:theme')||inicioHtmlTheme.indexOf('src="orbit-migrate.js"')<inicioHtmlTheme.indexOf('compasso:theme'),'a migração corre antes do tema da trilha');
+assert.ok(inicioHtmlTheme.indexOf('src="orbit-migrate.js"')<inicioHtmlTheme.indexOf('src="inicio.js'),'a migração corre antes de inicio.js');
+assert.match(html,/orbit:theme/);
+assert.match(html,/orbit:inicio:escolhas/);
+assert.match(html,/orbit:rhythm-hide/);
+assert.match(html,/orbit:tarefas:recolhidas/);
+assert.doesNotMatch(html,/localStorage\.(get|set)Item\(['"]compasso:/);
+assert.match(trail,/orbit:inicio:escolhas/);
+assert.match(trail,/orbit:inicio:feito/);
+assert.match(trail,/orbit:inicio:codigo/);
+assert.match(shim,/orbit:data:v1/);
+assert.match(shim,/orbit:inicio:feito/);
+assert.match(shim,/orbit:inicio:codigo/);
+assert.match(read('../public/compasso-tasks.js'),/orbit:tarefas:recolhidas/);
+assert.match(read('../public/compasso-tasks.js'),/orbit:taskgroup/);
+assert.match(read('../public/compasso-celebrate.js'),/orbit:celebrated/);
+assert.match(inicioHtmlTheme,/orbit:theme/);
+
+const seed={};
+for(const suffix of FIXED)seed['compasso:'+suffix]='valor-'+suffix;
+seed['compasso:health-ledger']='legado-sem-dono';
+seed['compasso:health-ledger:user-a']='ledger-a';
+seed['orbit:theme']='dark';
+const migratedStore=memoryStorage(seed);
+runMigrate(migratedStore);
+for(const suffix of FIXED){
+  if(suffix==='theme'){
+    assert.equal(migratedStore.getItem('orbit:theme'),'dark','não sobrescreve orbit:theme já existente');
+  }else{
+    assert.equal(migratedStore.getItem('orbit:'+suffix),'valor-'+suffix,'copia '+suffix);
+  }
+  assert.equal(migratedStore.getItem('compasso:'+suffix),'valor-'+suffix,'não apaga a chave antiga '+suffix);
+}
+assert.equal(migratedStore.getItem('orbit:health-ledger'),null,'não copia a chave legada sem dono');
+assert.equal(migratedStore.getItem('orbit:health-ledger:user-a'),null,'sem sessão o ledger por usuário ainda não migra');
+assert.equal(migratedStore.getItem('compasso:health-ledger'),'legado-sem-dono');
+runMigrate(migratedStore,'user-a');
+assert.equal(migratedStore.getItem('orbit:health-ledger:user-a'),'ledger-a','com sessão copia só o sufixo do usuário');
+assert.equal(migratedStore.getItem('compasso:health-ledger:user-a'),'ledger-a');
+assert.equal(migratedStore.getItem('orbit:health-ledger'),null);
+runMigrate(migratedStore,'user-b');
+assert.equal(migratedStore.getItem('orbit:health-ledger:user-b'),null,'não herda o ledger de outro usuário');
+assert.equal(migratedStore.getItem('orbit:health-ledger:user-a'),'ledger-a');
+
+const again=memoryStorage({'compasso:theme':'light','orbit:theme':'dark'});
+runMigrate(again);
+runMigrate(again);
+assert.equal(again.getItem('orbit:theme'),'dark');
+assert.equal(again.getItem('compasso:theme'),'light');
+
+assert.match(shim,/__Host-orbit-install/);
+assert.match(shim,/__Host-compasso-install/);
+assert.match(read('../public/account-delete.js'),/__Host-orbit-install/);
+assert.match(read('../public/account-delete.js'),/__Host-compasso-install/);
+console.log('OK: migração suave compasso:* → orbit:*, ledger por usuário e cookie de instalação.');

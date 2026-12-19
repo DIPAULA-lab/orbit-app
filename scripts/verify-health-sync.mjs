@@ -300,7 +300,9 @@ assert.equal(logoHash('health_connect_logo.png'), 'f0a04c920d6871fe132d6d333bc76
 assert.equal(logoHash('health_connect_logo_white.png'), 'dd8808916076475436e012d75aea0bd021a76f059c7c2a81ea572be51d6f3b08');
 assert.match(read('../.gitignore'), /public\/apple-health-icon\.png/);
 assert.match(source, /meta\/health_ledger/);
-assert.match(source, /LEDGER_KEY = 'compasso:health-ledger'/);
+assert.match(source, /LEDGER_KEY = 'orbit:health-ledger'/);
+assert.match(source, /LINK_KEY = 'orbit:health-link'/);
+assert.match(source, /compasso:health-ledger/);
 
 function memoryStorage(initial) {
   const data = Object.assign({}, initial);
@@ -362,7 +364,7 @@ function boot(options) {
   const toasts = [];
   const local = {};
   if (options.connected) {
-    local['compasso:health-link'] = JSON.stringify({
+    local['orbit:health-link'] = JSON.stringify({
       connected: true, platform: 'ios', consentedAt: '2026-12-01T00:00:00.000Z',
       lastSync: '', historyAccess: null, lastError: ''
     });
@@ -410,7 +412,7 @@ function boot(options) {
   return {api, A, store, cloud, workouts, puts, dels, toasts};
 }
 function ledgerOf(store, userId) {
-  const key = userId ? 'compasso:health-ledger:' + userId : 'compasso:health-ledger';
+  const key = userId ? 'orbit:health-ledger:' + userId : 'orbit:health-ledger';
   return JSON.parse(store.getItem(key) || 'null');
 }
 function suppressOp(h, when, n, client) {
@@ -426,7 +428,7 @@ const healthWorkout = JSON.parse(JSON.stringify(stored));
 
 await (async function () {
   const web = boot({workouts: [healthWorkout]});
-  assert.equal(web.store.getItem('compasso:health-ledger'), null);
+  assert.equal(web.store.getItem('orbit:health-ledger'), null);
   web.A['w-del']({id: iosId});
   const webLedger = ledgerOf(web.store);
   assert.equal(webLedger.suppressed[hash], day, 'apagar no navegador grava o hash no cache local');
@@ -442,7 +444,7 @@ await (async function () {
     cloud: {'meta/health_ledger': beforePhone},
     query: () => ({workouts: [rawRun], anchor: ''})
   });
-  assert.equal(phone.store.getItem('compasso:health-ledger'), null, 'reinstalação começa sem cache local');
+  assert.equal(phone.store.getItem('orbit:health-ledger'), null, 'reinstalação começa sem cache local');
   phone.api.onDataReady();
   await flush();
   const phoneLedger = ledgerOf(phone.store);
@@ -459,7 +461,7 @@ await (async function () {
   const reinstall = boot({
     cloud: {'meta/health_ledger': {suppressed: {[hash]: '2026-12-01'}}}
   });
-  assert.equal(reinstall.store.getItem('compasso:health-ledger'), null);
+  assert.equal(reinstall.store.getItem('orbit:health-ledger'), null);
   const cloudBefore = JSON.stringify(reinstall.cloud.docs);
   const once = reinstall.api.planImport({
     platform: 'ios', timeZone: zone, today: day, windowDays: 90, stravaConnected: false, readOk: true,
@@ -473,7 +475,7 @@ await (async function () {
   assert.equal(once.upserts.length, 0);
   assert.equal(once.deleteIds.length, 0, 'sem o livro-razão o treino igual que já está guardado permanece');
   assert.equal(JSON.stringify(reinstall.cloud.docs), cloudBefore, 'planImport não grava na nuvem');
-  assert.equal(reinstall.store.getItem('compasso:health-ledger'), null, 'planImport não grava no cache');
+  assert.equal(reinstall.store.getItem('orbit:health-ledger'), null, 'planImport não grava no cache');
   const ordered = boot({
     cloud: {'meta/health_ledger': {suppressed: {[hash]: '2026-12-01'}}},
     workouts: [healthWorkout]
@@ -583,14 +585,18 @@ await (async function () {
     storage: {
       'compasso:health-ledger': foreignCache,
       ['compasso:health-ledger:' + userA]: foreignCache,
-      'compasso:health-link': '{"connected":false}'
+      'orbit:health-ledger': foreignCache,
+      ['orbit:health-ledger:' + userA]: foreignCache,
+      'orbit:health-link': '{"connected":false}'
     }
   });
   switched.api.onDataReady();
   await flush();
   assert.equal(switched.store.getItem('compasso:health-ledger'), null, 'a chave legada sem dono não passa para a conta nova');
+  assert.equal(switched.store.getItem('orbit:health-ledger'), null, 'a chave nova sem dono não passa para a conta nova');
   assert.equal(switched.store.getItem('compasso:health-ledger:' + userA), null, 'o cache da conta anterior sai do aparelho');
-  assert.equal(switched.store.getItem('compasso:health-link'), '{"connected":false}', 'a limpeza do ledger não apaga o vínculo do aparelho');
+  assert.equal(switched.store.getItem('orbit:health-ledger:' + userA), null, 'o cache novo da conta anterior sai do aparelho');
+  assert.equal(switched.store.getItem('orbit:health-link'), '{"connected":false}', 'a limpeza do ledger não apaga o vínculo do aparelho');
   const switchedLedger = ledgerOf(switched.store, userB);
   assert.equal(switchedLedger.suppressed[hash], undefined, 'a troca de conta não herda o hash da conta anterior');
   assert.equal(switchedLedger.suppressed[hashB], '2026-12-02', 'a conta nova fica com o livro-razão dela');
@@ -609,20 +615,26 @@ await (async function () {
   assert.equal(ledgerOf(kept.store, userA).suppressed[hash], '2026-12-01', 'a mesma conta conserva o cache local');
   assert.equal(ledgerOf(kept.store, userA).suppressed[hashB], '2026-12-02', 'a mesma conta absorve o livro-razão remoto');
   assert.equal(kept.cloud.docs['meta/health_ledger'].suppressed[hash], '2026-12-01');
-  assert.equal(kept.store.getItem('compasso:health-ledger'), null);
+  assert.equal(kept.store.getItem('orbit:health-ledger'), null);
+  assert.equal(kept.store.getItem('compasso:health-ledger:' + userA), foreignCache, 'a migração não apaga a chave antiga da mesma conta');
+  assert.equal(kept.store.getItem('orbit:health-ledger:' + userA) != null, true, 'a mesma conta passa a ler o prefixo novo');
 
   const leaving = boot({
     userId: userA,
     storage: {
       'compasso:health-ledger': foreignCache,
       ['compasso:health-ledger:' + userA]: foreignCache,
-      'compasso:health-link': '{"connected":true}'
+      'orbit:health-ledger': foreignCache,
+      ['orbit:health-ledger:' + userA]: foreignCache,
+      'orbit:health-link': '{"connected":true}'
     }
   });
   leaving.api.clearLedgerCache();
   assert.equal(leaving.store.getItem('compasso:health-ledger'), null, 'o logout limpa a chave legada');
   assert.equal(leaving.store.getItem('compasso:health-ledger:' + userA), null, 'o logout limpa a chave da conta');
-  assert.equal(leaving.store.getItem('compasso:health-link'), '{"connected":true}');
+  assert.equal(leaving.store.getItem('orbit:health-ledger'), null, 'o logout limpa a chave nova sem dono');
+  assert.equal(leaving.store.getItem('orbit:health-ledger:' + userA), null, 'o logout limpa a chave nova da conta');
+  assert.equal(leaving.store.getItem('orbit:health-link'), '{"connected":true}');
 
   const shim = read('../public/compasso-shim.js');
   function extractFunction(name) {
@@ -645,12 +657,72 @@ await (async function () {
   const logoutStore = memoryStorage({
     'compasso:health-ledger': foreignCache,
     ['compasso:health-ledger:' + userA]: foreignCache,
-    'compasso:health-link': '{"connected":true}'
+    'orbit:health-ledger': foreignCache,
+    ['orbit:health-ledger:' + userA]: foreignCache,
+    'orbit:health-link': '{"connected":true}'
   });
   vm.runInNewContext(extractFunction('clearHealthLedgerCache') + '\nclearHealthLedgerCache()', {localStorage: logoutStore});
   assert.equal(logoutStore.getItem('compasso:health-ledger'), null, 'o logout do shim apaga a chave legada');
   assert.equal(logoutStore.getItem('compasso:health-ledger:' + userA), null, 'o logout do shim apaga a chave escopada');
-  assert.equal(logoutStore.getItem('compasso:health-link'), '{"connected":true}');
+  assert.equal(logoutStore.getItem('orbit:health-ledger'), null, 'o logout do shim apaga a chave nova sem dono');
+  assert.equal(logoutStore.getItem('orbit:health-ledger:' + userA), null, 'o logout do shim apaga a chave nova escopada');
+  assert.equal(logoutStore.getItem('orbit:health-link'), '{"connected":true}');
+
+  const migrated = boot({
+    userId: userA,
+    workouts: [healthWorkout],
+    storage: {['compasso:health-ledger:' + userA]: foreignCache}
+  });
+  migrated.api.onDataReady();
+  await flush();
+  assert.equal(migrated.store.getItem('compasso:health-ledger:' + userA), foreignCache, 'a migração do ledger não apaga a chave antiga');
+  assert.equal(JSON.parse(migrated.store.getItem('orbit:health-ledger:' + userA)).owner, userA);
+  assert.equal(migrated.store.getItem('orbit:health-ledger'), null, 'a chave legada sem dono não vira prefixo novo sem dono');
+  assert.equal(migrated.store.getItem('compasso:health-ledger'), null);
+
+  const ownerless = boot({
+    userId: userA,
+    workouts: [healthWorkout],
+    storage: {
+      'compasso:health-ledger': foreignCache,
+      'orbit:health-ledger': foreignCache
+    }
+  });
+  ownerless.api.onDataReady();
+  await flush();
+  const ownerlessLedger = ledgerOf(ownerless.store, userA);
+  assert.equal(ownerlessLedger == null || ownerlessLedger.suppressed[hash] == null, true, 'a chave sem dono não é copiada para a conta aberta');
+  assert.equal(ownerless.store.getItem('compasso:health-ledger'), null, 'a chave legada sem dono sai na abertura com sessão');
+  assert.equal(ownerless.store.getItem('orbit:health-ledger'), null, 'a chave nova sem dono sai na abertura com sessão');
+
+  const foreign = boot({
+    userId: userB,
+    workouts: [healthWorkout],
+    storage: {
+      ['compasso:health-ledger:' + userA]: foreignCache,
+      ['orbit:health-ledger:' + userA]: foreignCache
+    }
+  });
+  foreign.api.onDataReady();
+  await flush();
+  assert.equal(foreign.store.getItem('orbit:health-ledger:' + userB) == null || JSON.parse(foreign.store.getItem('orbit:health-ledger:' + userB)).suppressed[hash] == null, true, 'o ledger de outro usuário não é herdado');
+  assert.equal(foreign.store.getItem('compasso:health-ledger:' + userA), null);
+  assert.equal(foreign.store.getItem('orbit:health-ledger:' + userA), null);
+
+  const keptOrbit = JSON.stringify({owner: userA, suppressed: {[hashB]: '2026-12-09'}, ops: [suppressOp(hashB, '2026-12-09', 1, 'keeporbit')]});
+  const noOverwrite = boot({
+    userId: userA,
+    workouts: [healthWorkout],
+    storage: {
+      ['orbit:health-ledger:' + userA]: keptOrbit,
+      ['compasso:health-ledger:' + userA]: foreignCache
+    }
+  });
+  noOverwrite.api.onDataReady();
+  await flush();
+  assert.equal(ledgerOf(noOverwrite.store, userA).suppressed[hashB], '2026-12-09', 'orbit:health-ledger já existente não é sobrescrito');
+  assert.equal(ledgerOf(noOverwrite.store, userA).suppressed[hash], undefined, 'a chave antiga não substitui o prefixo novo');
+  assert.equal(noOverwrite.store.getItem('compasso:health-ledger:' + userA), foreignCache, 'a chave antiga permanece quando o prefixo novo já existe');
 })();
 
 console.log('OK: tipo, deduplicação, fuso, data local, id health-{plataforma}-{hash} e livro-razão na nuvem.');
