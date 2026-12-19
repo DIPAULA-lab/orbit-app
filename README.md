@@ -19,12 +19,12 @@ O Início abre no **plano do dia**: seus compromissos, o que precisa ser feito e
 ### No Mac
 
 1. Nesta página do GitHub, clique em **Code → Download ZIP** e abra o arquivo baixado para descompactar.
-2. Dentro da pasta, dê dois cliques em **`Instalar Compasso (Mac).command`**.
+2. Dentro da pasta, dê dois cliques em **`Instalar Orbit (Mac).command`**.
 3. Na primeira vez, o macOS avisa que não pode verificar o arquivo, porque ele veio da internet. Para liberar:
    - abra **Ajustes do Sistema → Privacidade e Segurança**, role até o fim e clique em **Abrir Mesmo Assim** ao lado do aviso do Compasso;
    - confirme com sua senha ou Touch ID.
    
-   Outra opção: abra o **Terminal**, digite `bash ` (com espaço), arraste o arquivo `Instalar Compasso (Mac).command` para a janela e aperte Enter.
+   Outra opção: abra o **Terminal**, digite `bash ` (com espaço), arraste o arquivo `Instalar Orbit (Mac).command` para a janela e aperte Enter.
 4. Se o Mac ainda não tiver as ferramentas da Apple (que trazem o Python), aparece uma janela pedindo para instalar. Clique em **Instalar**, espere terminar e rode o instalador de novo.
 5. Pronto: o Compasso abre no navegador em **http://localhost:8080**.
 
@@ -38,7 +38,7 @@ O macOS pode mostrar o aviso "Itens de segundo plano adicionados" citando `pytho
    
    Também serve o Python da Microsoft Store.
 2. Nesta página do GitHub, clique em **Code → Download ZIP**. Clique com o botão direito no arquivo baixado → **Extrair tudo**. Não rode de dentro do ZIP.
-3. Dentro da pasta extraída, dê dois cliques em **`Instalar Compasso (Windows).bat`**.
+3. Dentro da pasta extraída, dê dois cliques em **`Instalar Orbit (Windows).bat`**.
 4. Se aparecer "O Windows protegeu o computador", clique em **Mais informações → Executar assim mesmo**.
 5. Pronto: o Compasso abre no navegador em **http://localhost:8080**, e daqui para frente liga sozinho quando você entra no Windows.
 
@@ -149,14 +149,15 @@ Cada atividade entra com o tipo certo: musculação, corrida, natação, pedal, 
 
 | O quê | Mac | Windows |
 |---|---|---|
-| Banco de dados | `~/Compasso/dados/compasso.db` | `C:\Users\<você>\Compasso\dados\compasso.db` |
-| Backups automáticos (1 por dia) | `~/Compasso/dados/backups/` | `C:\Users\<você>\Compasso\dados\backups\` |
-| Registro do servidor | `~/Compasso/logs/servidor.log` | `C:\Users\<você>\Compasso\logs\servidor.log` |
+| Banco de dados | `~/Orbit/dados/orbit.db` | `C:\Users\<você>\Orbit\dados\orbit.db` |
+| Backups automáticos (1 por dia) | `~/Orbit/dados/backups/` | `C:\Users\<você>\Orbit\dados\backups\` |
+| Registro do servidor | `~/Orbit/logs/servidor.log` | `C:\Users\<você>\Orbit\logs\servidor.log` |
 
 - O Compasso faz um backup por dia sozinho. Guarda os últimos 60 dias e o primeiro backup de cada mês, para sempre, enquanto a conta existir.
 - **Ajustes → Fazer backup agora** salva na hora. **Exportar backup** baixa um arquivo; **Importar backup** restaura.
 - De vez em quando, copie a pasta `backups` para um pendrive ou para a nuvem. Se o disco morrer, é isso que salva.
-- **Ajustes → Excluir conta** apaga o banco local, os backups automáticos e os dados deste navegador. A tela ainda é provisória. Um arquivo que você mesmo tenha colocado na pasta de backups, e o registro em `~/Compasso/logs`, não são apagados. Na versão na nuvem, o que sai e o que fica está em `docs/specs/orbit-integracao-saude.md`, seção 7.2.1. O projeto Supabase está no plano Free e não faz backup automático do banco.
+- **Ajustes → Excluir conta** apaga o banco local, os backups automáticos e os dados deste navegador. A tela ainda é provisória. Um arquivo que você mesmo tenha colocado na pasta de backups, e o registro em `~/Orbit/logs`, não são apagados. Na versão na nuvem, o que sai e o que fica está em `docs/specs/orbit-integracao-saude.md`, seção 7.2.1. O projeto Supabase está no plano Free e não faz backup automático do banco.
+- Se já havia dados em `~/Compasso/dados/compasso.db` e `~/Orbit/dados/orbit.db` ainda não existe, a primeira subida copia o banco antigo e deixa o original no lugar.
 
 ### Atualizar para uma versão nova
 
@@ -166,25 +167,25 @@ Baixe o ZIP de novo nesta página e rode o instalador outra vez. Ele troca só o
 
 O Compasso liga sozinho quando você entra no computador. Se precisar controlar na mão:
 
-**Mac** (no Terminal, dentro da pasta do Compasso):
+**Mac** (no Terminal, dentro da pasta do Orbit):
 
 ```bash
-bash scripts/compasso-mac.sh status
+bash scripts/orbit-mac.sh status
 ```
 
 Comandos: `status`, `abrir`, `iniciar`, `parar`, `reiniciar`, `log`, `desinstalar`.
 
-**Windows** (no PowerShell, dentro da pasta do Compasso):
+**Windows** (no PowerShell, dentro da pasta do Orbit):
 
 ```powershell
-powershell -ExecutionPolicy Bypass -File scripts\compasso-windows.ps1 status
+powershell -ExecutionPolicy Bypass -File scripts\orbit-windows.ps1 status
 ```
 
 Comandos: `status`, `abrir`, `iniciar`, `parar`, `reiniciar`, `log`, `desinstalar`.
 
 ### Desinstalar
 
-Dois cliques em **`Desinstalar Compasso (Mac).command`** ou **`Desinstalar Compasso (Windows).bat`**. O app sai, mas **os dados continuam** na pasta `Compasso/dados`. Apague essa pasta à mão se quiser remover tudo.
+Dois cliques em **`Desinstalar Orbit (Mac).command`** ou **`Desinstalar Orbit (Windows).bat`**. O app sai, mas **os dados continuam** na pasta `Orbit/dados`. Apague essa pasta à mão se quiser remover tudo. O desinstalador também remove o serviço antigo `local.compasso.servidor`, se ele ainda existir.
 
 ---
 
@@ -194,7 +195,7 @@ Dois cliques em **`Desinstalar Compasso (Mac).command`** ou **`Desinstalar Compa
 |---|---|
 | Navegador diz que não consegue abrir `localhost:8080` | O servidor está parado. Rode o instalador de novo ou use o comando `iniciar` |
 | Aviso "Servidor do Compasso fora do ar" dentro do app | Mesmo caso: use `iniciar`. A página se reconecta sozinha |
-| "A porta 8080 já está em uso" no registro | Outro programa usa a porta 8080. Feche-o, ou instale noutra porta: no Mac, `COMPASSO_PORT=8090 bash scripts/compasso-mac.sh instalar`; no Windows, rode `$env:COMPASSO_PORT=8090` antes do comando de instalar no PowerShell. A origem no Google também precisa mudar |
+| "A porta 8080 já está em uso" no registro | Outro programa usa a porta 8080. Feche-o, ou instale noutra porta: no Mac, `ORBIT_PORT=8090 bash scripts/orbit-mac.sh instalar`; no Windows, rode `$env:ORBIT_PORT=8090` antes do comando de instalar no PowerShell. A origem no Google também precisa mudar |
 | Mac: "não é possível abrir… desenvolvedor não identificado" | Seção 1, passo 3 (Privacidade e Segurança → Abrir Mesmo Assim) |
 | Windows: "O Windows protegeu o computador" | **Mais informações → Executar assim mesmo** |
 | Windows: "Python 3.9 ou mais novo não foi encontrado" | Instale o Python marcando **Add python.exe to PATH** e rode o instalador de novo |
@@ -224,17 +225,18 @@ compasso/
 │   ├── compasso-motion.js e .css   ← movimento aprovado (padrão em docs/PADRAO_DE_INTERACOES.md)
 │   ├── logo.svg, ícones, manifest
 ├── supabase/                       ← migrações, seed local e Edge Functions (supabase/README.md)
-├── server/compasso.py              ← servidor + banco SQLite + Strava + backups (só Python padrão)
-├── scripts/compasso-mac.sh         ← instalador e controle no Mac (LaunchAgent)
-├── scripts/compasso-windows.ps1    ← instalador e controle no Windows (pasta Inicializar)
-├── Instalar/Desinstalar Compasso (Mac).command e (Windows).bat
+├── server/orbit.py                 ← servidor + banco SQLite + Strava + backups (só Python padrão)
+├── server/compasso.py              ← atalho antigo; delega para server/orbit.py
+├── scripts/orbit-mac.sh            ← instalador e controle no Mac (LaunchAgent)
+├── scripts/orbit-windows.ps1       ← instalador e controle no Windows (pasta Inicializar)
+├── Instalar/Desinstalar Orbit (Mac).command e (Windows).bat
 └── marca/                          ← logos originais
 ```
 
 Para testar uma mudança sem tocar nos seus dados, use outra porta e outra pasta:
 
 ```bash
-python3 server/compasso.py --port 8081 --data /tmp/compasso-teste --open
+python3 server/orbit.py --port 8081 --data /tmp/orbit-teste --open
 ```
 
 Quando estiver bom, rode o instalador de novo para publicar no seu app. Para levar a mudança aos amigos, envie para o GitHub (`git push`); eles baixam o ZIP novo e reinstalam.

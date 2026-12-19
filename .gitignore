@@ -1,5 +1,6 @@
 # dados pessoais: nunca versionar
 compasso-backup*.json
+orbit-backup*.json
 *.backup.json
 *.db
 *.db-wal
