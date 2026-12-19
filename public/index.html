@@ -12,7 +12,7 @@
   --bg:#FFFFFF; --surface:#FFFFFF; --surface-2:#F6F6F6; --fill:#F1F1F1; --line:#F1F1F1; --line-2:#E4E4E4;
   --ink:#000000; --ink-2:#333333; --ink-3:#6E6E73;
   --blue:#4589D1; --blue-ink:#FFFFFF;
-  --hab:#FF0049; --on-hab:#FFFFFF; --tar:#00D543; --on-tar:#FFFFFF; --tre:#4589D1; --on-tre:#FFFFFF; --str:#7C7AFF;
+  --hab:var(--area-vermelho-graphic); --on-hab:#FFFFFF; --tar:var(--area-verde-graphic); --on-tar:#FFFFFF; --tre:var(--area-azul-graphic); --on-tre:#FFFFFF; --str:var(--area-violeta-graphic);
   --accent:var(--ink); --accent-ink:var(--bg); --accent-soft:rgba(0,0,0,.07);
   --good:#00D543; --warn:#FF9900; --bad:#D11A17; --bad-soft:#FFE3EA;
   --c1:#4589D1; --c2:#FF9900; --c3:#00E2FC; --c4:#FFD500; --c5:#FF0049; --c6:#00D543; --c7:#7C7AFF; --c8:#D11A17;
@@ -20,7 +20,7 @@
   --track:.14;
   --shadow:0 2px 6px rgba(0,0,0,.08),0 18px 40px -14px rgba(0,0,0,.25);
   --card-shadow:0 0 0 .5px rgba(0,0,0,.08),0 1.5px 4px rgba(0,0,0,.1); /* a mesma sombra dos cartões da trilha de início */ --pill-shadow:0 0 2px rgba(0,0,0,.25); --pill-line:#FFFDFA;
-  --k-blue:#4589D1; --k-red:#FF0049; --k-lime:#87FF00; --k-indigo:#7C7AFF;
+  --k-blue:var(--area-azul-graphic); --k-red:var(--area-vermelho-graphic); --k-lime:var(--area-lima-graphic); --k-indigo:var(--area-violeta-graphic);
   --r-tile:15px; --r-ctl:12px;
   --app-max:430px; --col-edge:max(16px,calc((100vw - var(--app-max)) / 2 + 16px));
   /* Helvetica Neue do sistema, sem webfont; Liberation/Nimbus têm as métricas da Helvetica; Roboto entra calibrado */
@@ -35,7 +35,7 @@
     --bg:#000000; --surface:#121212; --surface-2:#1C1C1C; --fill:#262626; --line:#232323; --line-2:#303030;
     --ink:#FFFFFF; --ink-2:#E6E6E6; --ink-3:#8E8E93;
     --blue:#4589D1;
-    --hab:#FF0049; --on-hab:#FFFFFF; --tar:#00D543; --on-tar:#000000; --tre:#4589D1; --on-tre:#000000; --str:#7C7AFF;
+    --hab:var(--area-vermelho-graphic); --on-hab:#FFFFFF; --tar:var(--area-verde-graphic); --on-tar:#000000; --tre:var(--area-azul-graphic); --on-tre:#000000; --str:var(--area-violeta-graphic);
     --accent-soft:rgba(255,255,255,.12);
     --good:#00D543; --warn:#FF9900; --bad:#FF0049; --bad-soft:#3A0E1A;
     --c1:#4589D1; --c2:#FF9900; --c3:#00E2FC; --c4:#FFD500; --c5:#FF0049; --c6:#00D543; --c7:#7C7AFF; --c8:#D11A17;
@@ -43,7 +43,7 @@
     --track:.22;
     --shadow:0 0 0 1px rgba(255,255,255,.08),0 18px 44px -12px rgba(0,0,0,.85);
     --card-shadow:0 0 0 1px rgba(255,255,255,.04); --pill-shadow:none; --pill-line:#2A2A2A;
-      --k-blue:#4589D1; --k-red:#FF0049; --k-lime:#87FF00; --k-indigo:#7C7AFF;
+      --k-blue:var(--area-azul-graphic); --k-red:var(--area-vermelho-graphic); --k-lime:var(--area-lima-graphic); --k-indigo:var(--area-violeta-graphic);
   }
 }
 :root[data-theme="dark"]{
@@ -51,7 +51,7 @@
     --bg:#000000; --surface:#121212; --surface-2:#1C1C1C; --fill:#262626; --line:#232323; --line-2:#303030;
     --ink:#FFFFFF; --ink-2:#E6E6E6; --ink-3:#8E8E93;
     --blue:#4589D1;
-    --hab:#FF0049; --on-hab:#FFFFFF; --tar:#00D543; --on-tar:#000000; --tre:#4589D1; --on-tre:#000000; --str:#7C7AFF;
+    --hab:var(--area-vermelho-graphic); --on-hab:#FFFFFF; --tar:var(--area-verde-graphic); --on-tar:#000000; --tre:var(--area-azul-graphic); --on-tre:#000000; --str:var(--area-violeta-graphic);
     --accent-soft:rgba(255,255,255,.12);
     --good:#00D543; --warn:#FF9900; --bad:#FF0049; --bad-soft:#3A0E1A;
     --c1:#4589D1; --c2:#FF9900; --c3:#00E2FC; --c4:#FFD500; --c5:#FF0049; --c6:#00D543; --c7:#7C7AFF; --c8:#D11A17;
@@ -59,7 +59,7 @@
     --track:.22;
     --shadow:0 0 0 1px rgba(255,255,255,.08),0 18px 44px -12px rgba(0,0,0,.85);
     --card-shadow:0 0 0 1px rgba(255,255,255,.04); --pill-shadow:none; --pill-line:#2A2A2A;
-      --k-blue:#4589D1; --k-red:#FF0049; --k-lime:#87FF00; --k-indigo:#7C7AFF;
+      --k-blue:var(--area-azul-graphic); --k-red:var(--area-vermelho-graphic); --k-lime:var(--area-lima-graphic); --k-indigo:var(--area-violeta-graphic);
 }
 /* Neutros de urgência e de toque (direção B: atraso em preto, nunca em vermelho de sistema) */
 :root{
@@ -315,11 +315,11 @@ input[type=checkbox]{accent-color:var(--accent);width:18px;height:18px}
 .wkdays i{display:block;height:28px;border-radius:8px;background:var(--fill);margin-bottom:4px}
 .wkdays i.on{background:var(--tre)}
 .wkdays .td span{color:var(--ink)}
-.card.hab-c h2{color:var(--hab)}
-.card.tar-c h2{color:var(--tar)}
-.card.tre-c h2{color:var(--tre)}
+.card.hab-c h2{color:var(--area-vermelho-ink)}
+.card.tar-c h2{color:var(--area-verde-ink)}
+.card.tre-c h2{color:var(--area-azul-ink)}
 :root:not([data-theme="dark"]) .card.tar-c h2{color:var(--ink)}
-@media (prefers-color-scheme: dark){:root:not([data-theme="light"]) .card.tar-c h2{color:var(--tar)}}
+@media (prefers-color-scheme: dark){:root:not([data-theme="light"]) .card.tar-c h2{color:var(--area-verde-ink)}}
 
 /* Habits */
 .hab-table{overflow-x:auto}
@@ -671,7 +671,7 @@ h1{font-size:38px;font-weight:700;line-height:1.2;letter-spacing:-.01em}
 .kpi.solid,[data-area="treinos"] .kpis .kpi:first-child{background:var(--surface);color:var(--ink)}
 .kpi.solid .v small,.kpi.solid .l,[data-area="treinos"] .kpis .kpi:first-child .v small,[data-area="treinos"] .kpis .kpi:first-child .l{color:var(--ink-3);opacity:1}
 .kpi.solid .meter,[data-area="treinos"] .kpis .kpi:first-child .meter{background:var(--fill)}
-.kpi.solid .meter i,[data-area="treinos"] .kpis .kpi:first-child .meter i{background:var(--tre)}
+.kpi.solid .meter i,[data-area="treinos"] .kpis .kpi:first-child .meter i{background:var(--area-azul-graphic)}
 .meter{height:6px;border-radius:20px}
 .meter i{border-radius:20px}
 .empty{border-radius:12px}
@@ -696,7 +696,7 @@ input[type=text],input[type=password],input[type=number],input[type=date],input[
 .km-tile{width:100%;font:inherit;color:inherit;text-align:left;cursor:pointer;align-items:flex-start;justify-content:space-between;transition:transform .1s}
 .km-tile:hover{background:var(--surface-2)}
 .km-tile:active{transform:scale(.99)}
-.km-v{font-weight:700;font-size:34px;line-height:1;color:var(--hab);letter-spacing:-.01em;margin-bottom:8px}
+.km-v{font-weight:700;font-size:34px;line-height:1;color:var(--area-vermelho-ink);letter-spacing:-.01em;margin-bottom:8px}
 .km-v b{font-size:72px;font-weight:700;letter-spacing:-.04em}
 .week-tile{justify-content:space-between}
 .week-tile .wkdays{margin-top:0}
@@ -790,9 +790,9 @@ h1{font-size:30px}
 .goal .gadd{align-self:flex-start;padding-left:0}
 .tag.rec svg{width:11px;height:11px;vertical-align:-1.5px;margin-right:3px}
 /* Treinos · números coloridos */
-.kpis-cor .k-blue .v{color:var(--k-blue)} .kpis-cor .k-red .v{color:var(--k-red)} .kpis-cor .k-lime .v{color:var(--k-lime)} .kpis-cor .k-indigo .v{color:var(--k-indigo)}
+.kpis-cor .k-blue .v{color:var(--area-azul-ink)} .kpis-cor .k-red .v{color:var(--area-vermelho-ink)} .kpis-cor .k-lime .v{color:var(--area-lima-ink)} .kpis-cor .k-indigo .v{color:var(--area-violeta-ink)}
 .kpis-cor .kpi .v small{color:var(--ink-3)}
-.kpis-cor .k-blue .meter i{background:var(--tre)}
+.kpis-cor .k-blue .meter i{background:var(--area-azul-graphic)}
 [data-area="hoje"] .card-h h2{font-size:26px}.hg-n{font-size:20px}.hl{font-size:17px}
 
 /* ===== Movimento (3 durações, 3 curvas) =====
@@ -868,7 +868,7 @@ h1{font-size:30px}
 .more-btn{display:flex;margin:14px auto 2px;gap:8px}
 .more-btn .muted{font-weight:500}
 /* Resumo: cor da área nos números */
-.kpis-cor .k-hab .v{color:var(--hab)} .kpis-cor .k-tar .v{color:var(--tar)} .kpis-cor .k-tre .v{color:var(--tre)}
+.kpis-cor .k-hab .v{color:var(--area-vermelho-ink)} .kpis-cor .k-tar .v{color:var(--area-verde-ink)} .kpis-cor .k-tre .v{color:var(--area-azul-ink)}
 /* Agenda: legenda */
 .lg-plan{width:18px;height:10px;border-radius:4px;border:1px dashed var(--ink-3)}
 .hbar{cursor:default}
@@ -1373,7 +1373,7 @@ function trendCard(){
 function spark(pts,w=96,h=26){
   if(pts.length<2)return `<svg width="${w}" height="${h}" aria-hidden="true"></svg>`;
   const lo=Math.min(...pts),hi=Math.max(...pts),r=hi-lo||1,x=i=>2+(w-4)*i/(pts.length-1),y=v=>h-3-(v-lo)/r*(h-6);
-  return `<svg width="${w}" height="${h}" viewBox="0 0 ${w} ${h}" aria-hidden="true"><polyline points="${pts.map((v,i)=>`${x(i).toFixed(1)},${y(v).toFixed(1)}`).join(' ')}" fill="none" stroke="var(--str)" stroke-width="1.6" stroke-linejoin="round" stroke-linecap="round"/><circle cx="${x(pts.length-1)}" cy="${y(pts[pts.length-1])}" r="2.6" fill="var(--str)"/></svg>`;
+  return `<svg width="${w}" height="${h}" viewBox="0 0 ${w} ${h}" aria-hidden="true"><polyline points="${pts.map((v,i)=>`${x(i).toFixed(1)},${y(v).toFixed(1)}`).join(' ')}" fill="none" stroke="var(--area-violeta-graphic)" stroke-width="1.6" stroke-linejoin="round" stroke-linecap="round"/><circle cx="${x(pts.length-1)}" cy="${y(pts[pts.length-1])}" r="2.6" fill="var(--area-violeta-graphic)"/></svg>`;
 }
 const wThisWeek=()=>{const m=dk(monOf(new Date()));return S.workouts.filter(w=>w.date>=m&&w.date<=today())};
 /* ritmo real: últimas 8 semanas completas; a semana atual não entra para não puxar a média para baixo */
@@ -1912,7 +1912,7 @@ function vStats(){
   const wIn=(date,m)=>date>=dk(m)&&date<=dk(addD(m,6));
   CH.work={labels:wl,series:Object.keys(WT).filter(k=>S.workouts.some(w=>w.type===k)).map(k=>({name:WT[k].n,color:cv(WT[k].g),values:weeks.map(m=>S.workouts.filter(w=>w.type===k&&wIn(w.date,m)).length)})),fmt:v=>nf(v),target:weekTarget(),int:true};
   CH.hrs={labels:wl,series:[{name:'Horas',unit:'h',color:'var(--wk-1)',values:weeks.map(m=>S.workouts.filter(w=>wIn(w.date,m)).reduce((s,w)=>s+wMin(w),0)/60)}],fmt:v=>nf(v,v%1?1:0)};
-  CH.tasks={labels:wl,series:[{name:'Concluídas',color:'var(--tar)',values:weeks.map(m=>S.tasks.filter(x=>x.done&&x.doneAt&&wIn(x.doneAt.slice(0,10),m)).length)}],fmt:v=>nf(v),int:true};
+  CH.tasks={labels:wl,series:[{name:'Concluídas',color:'var(--area-verde-graphic)',values:weeks.map(m=>S.tasks.filter(x=>x.done&&x.doneAt&&wIn(x.doneAt.slice(0,10),m)).length)}],fmt:v=>nf(v),int:true};
   // o painel de ritmo saiu do Progresso (pedido de 1/12); o gráfico de carga por exercício continua em Treinos
   // exercises
   const exMap={};S.workouts.filter(w=>w.type==='strength').forEach(w=>(w.exercises||[]).forEach(e=>{if(!e.name)return;const k=e.name.trim();const top=Math.max(0,...(e.sets||[]).map(s=>+s.kg||0));if(!top)return;(exMap[k]=exMap[k]||[]).push({date:w.date,top,sets:e.sets})}));
@@ -2759,6 +2759,13 @@ button.bf-n:active{transform:scale(.96);opacity:.7}
 @media (prefers-reduced-transparency:reduce){.nav{background:var(--surface);-webkit-backdrop-filter:none;backdrop-filter:none}}
 /* números e rótulos em tinta: a cor fica no ponto, na barra e no gráfico */
 .kpi .v,.kpi .v small{color:var(--ink)!important}
+/* Progresso: o número do KPI usa a tinta da paleta v4; a barra continua no graphic */
+[data-area="stats"] .kpis-cor .k-hab .v,[data-area="stats"] .kpis-cor .k-red .v{color:var(--area-vermelho-ink)!important}
+[data-area="stats"] .kpis-cor .k-tar .v{color:var(--area-verde-ink)!important}
+[data-area="stats"] .kpis-cor .k-tre .v,[data-area="stats"] .kpis-cor .k-blue .v{color:var(--area-azul-ink)!important}
+[data-area="stats"] .kpis-cor .k-lime .v{color:var(--area-lima-ink)!important}
+[data-area="stats"] .kpis-cor .k-indigo .v{color:var(--area-violeta-ink)!important}
+[data-area="stats"] .kpis-cor .kpi .v small{color:var(--ink-3)!important}
 /* respiro atrás da barra: o último item da lista fica inteiro e tocável acima do véu */
 main{padding-bottom:calc(12px + 62px + 36px + 24px + env(safe-area-inset-bottom,0px))}
 /* z-index abaixo do cabeçalho (40), que contém a barra e o +, e acima do conteúdo */

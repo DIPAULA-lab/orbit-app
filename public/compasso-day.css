@@ -116,12 +116,12 @@
 
 /* Cores da paleta do design system, iguais nos dois temas.
    Categoria como rótulo fica em tinta; a cor vive no ponto e na barra. */
-.km-v{color:var(--hab)}
-.kpis-cor .k-hab .v,.kpis-cor .k-red .v{color:var(--hab)}
-.kpis-cor .k-tar .v{color:var(--tar)}
-.kpis-cor .k-tre .v,.kpis-cor .k-blue .v{color:var(--tre)}
-.kpis-cor .k-lime .v{color:var(--k-lime)}
-.kpis-cor .k-indigo .v{color:var(--k-indigo)}
+.km-v{color:var(--area-vermelho-ink)}
+.kpis-cor .k-hab .v,.kpis-cor .k-red .v{color:var(--area-vermelho-ink)}
+.kpis-cor .k-tar .v{color:var(--area-verde-ink)}
+.kpis-cor .k-tre .v,.kpis-cor .k-blue .v{color:var(--area-azul-ink)}
+.kpis-cor .k-lime .v{color:var(--area-lima-ink)}
+.kpis-cor .k-indigo .v{color:var(--area-violeta-ink)}
 .gl-c{color:var(--gi,var(--ink-2))}
 .gcat{color:var(--ink-2)}
 /* porcentagem da meta em destaque, no tom da área (o mesmo do nome e do ícone) */
