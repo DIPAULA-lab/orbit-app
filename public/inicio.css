@@ -167,6 +167,10 @@ button{cursor:pointer;touch-action:manipulation}
 .outra .plus::after{transform:translate(-50%,-50%) rotate(90deg)}
 .outra input{position:absolute;left:48px;right:20px;height:100%;text-align:center;font-size:14px;color:var(--ink);padding-left:0}
 .outra input::placeholder{color:var(--gray);opacity:1}
+/* ação secundária da tela de áreas: o mesmo .btn.ghost do app, com alvo de 44 px */
+#skip-areas.btn.ghost{display:flex;align-items:center;justify-content:center;width:224px;min-height:calc(44px / var(--s));margin:18px auto 0;padding:10px 8px;background:none;border:0;box-shadow:none;color:var(--ink-3);font:inherit;font-size:14px;font-weight:600;line-height:18px}
+#skip-areas.btn.ghost[hidden]{display:none}
+#skip-areas.btn.ghost:focus-visible{outline:2px solid var(--focus-ring);outline-offset:2px;border-radius:12px}
 
 /* Consistência: hábitos no centro e áreas em órbita */
 .hab{position:absolute;left:0;right:0;top:438px;text-align:center;font-size:16px;line-height:19px;white-space:nowrap}
@@ -364,7 +368,7 @@ button{cursor:pointer;touch-action:manipulation}
 .sw::after{content:"";position:absolute;left:50%;top:50%;width:44px;height:44px;transform:translate(-50%,-50%)}
 .sw[aria-checked="true"]{box-shadow:0 0 0 2px var(--surface),0 0 0 3.5px var(--ink)}
 .sw:focus-visible{outline:2px solid var(--ink);outline-offset:4px}
-.ic-pick{display:flex;flex-direction:column;gap:12px;max-height:360px;overflow-y:auto;margin-top:4px;padding:4px 2px 8px;overscroll-behavior:contain}
+.ic-pick{display:flex;flex-direction:column;gap:12px;max-height:360px;overflow-x:hidden;overflow-y:auto;margin-top:4px;padding:4px 2px 8px;overscroll-behavior:contain}
 .ic-group{display:flex;flex-direction:column;gap:8px}
 .ic-grid{display:flex;flex-wrap:wrap;gap:16px 8px}
 .ic-it{position:relative;display:grid;place-items:center;width:41px;height:28px;padding:0;border:0;border-radius:14px;background:var(--fill);color:var(--ink);cursor:pointer;transition:transform var(--m-fast) var(--ez)}
