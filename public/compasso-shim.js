@@ -6,7 +6,7 @@
      window.claude.use('mcp') → conectores (Google Calendar, Strava)
    Este arquivo recria as duas com a MESMA interface, então o index.html
    quase não muda. Backends:
-     db  → 'server'   (banco SQLite no servidor local: server/compasso.py)
+     db  → 'server'   (banco SQLite no servidor local: server/orbit.py)
            'local'    (localStorage deste navegador)
            'supabase' (nuvem)
      mcp → Google Calendar via OAuth no navegador; Strava via /api/strava
@@ -443,14 +443,16 @@
   /* ------------------------------------------------------------------
      6. Backup (exportar / importar) e API para a tela de Ajustes
      ------------------------------------------------------------------ */
-  function exportData() { return { app: 'compasso', version: 1, exportedAt: new Date().toISOString(), collections: clone(DB) }; }
+  function exportData() { return { app: 'orbit', version: 1, exportedAt: new Date().toISOString(), collections: clone(DB) }; }
   function download() {
     const blob = new Blob([JSON.stringify(exportData(), null, 1)], { type: 'application/json' });
     const a = document.createElement('a'); a.href = URL.createObjectURL(blob);
-    a.download = `compasso-backup-${new Date().toISOString().slice(0, 10)}.json`;
+    a.download = `orbit-backup-${new Date().toISOString().slice(0, 10)}.json`;
     document.body.appendChild(a); a.click(); a.remove(); setTimeout(() => URL.revokeObjectURL(a.href), 2000);
   }
   async function importData(obj) {
+    const app = obj && obj.app;
+    if (app && app !== 'compasso' && app !== 'orbit') throw fail('invalid_argument', 'Este arquivo não é um backup do Orbit.');
     const cols = obj && obj.collections;
     if (!cols || typeof cols !== 'object') throw fail('invalid_argument', 'Este arquivo não é um backup do Orbit.');
     await dbReady;

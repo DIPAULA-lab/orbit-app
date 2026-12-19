@@ -22,7 +22,7 @@ Os conectores usados na preparação não permitem cadastrar secrets ou alterar 
 
 ## Desenvolver e revisar
 
-Criar uma branch a partir da main atualizada. Respeitar `AGENTS.md`, preservar a identidade visual e manter dados reais fora do Git. Rodar os `scripts/verify-*.mjs`, entre eles `verify-ux.mjs`, `verify-pages.mjs`, `verify-date-ranges.mjs` e `verify-account-delete.mjs`. O job **Verificacoes** executa esses scripts. A exclusão de conta abre um SQLite temporário; não usa `~/Compasso/dados`, não sobe o servidor e não fala com o Supabase.
+Criar uma branch a partir da main atualizada. Respeitar `AGENTS.md`, preservar a identidade visual e manter dados reais fora do Git. Rodar os `scripts/verify-*.mjs`, entre eles `verify-ux.mjs`, `verify-pages.mjs`, `verify-date-ranges.mjs` e `verify-account-delete.mjs`. O job **Verificacoes** executa esses scripts. A exclusão de conta abre um SQLite temporário; não usa `~/Orbit/dados` nem `~/Compasso/dados`, não sobe o servidor e não fala com o Supabase.
 
 Abrir PR para `main`. Conferir o job **Verificacoes**, revisar o diff e validar visualmente mudanças de interface. Os testes automatizados não substituem a revisão visual e não fazem login nem gravam no Supabase.
 

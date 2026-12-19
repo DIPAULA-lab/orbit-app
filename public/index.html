@@ -2206,7 +2206,7 @@ function serverPanel(L){
   const gS=!g.configured()?'não configurado':g.connected()?'conectado':'desconectado';
   return `<div class="lbl">Dados</div><div class="recbox">
    <div class="conn-row"><span><b>Banco local</b> · ${L.online()?'salvo neste computador':'servidor fora do ar'}</span><button type="button" class="btn small" data-act="lc-reveal">Mostrar no Finder</button></div>
-   <p class="muted small" style="margin:0">${esc(s.dataDir||'~/Compasso/dados')}/compasso.db · backup automático diário${bk.last?` · último em ${fmtD(bk.last)}`:''}</p>
+   <p class="muted small" style="margin:0">${esc(s.dataDir||'~/Orbit/dados')}/orbit.db · backup automático diário${bk.last?` · último em ${fmtD(bk.last)}`:''}</p>
    <div class="actions"><button type="button" class="btn small" data-act="lc-backup">Fazer backup agora</button><button type="button" class="btn small" data-act="lc-export">Exportar backup</button><button type="button" class="btn small" data-act="lc-import">Importar backup</button></div></div>
   <div class="lbl">Google Calendar</div><div class="recbox">
    <div class="conn-row"><span><b>Google Calendar</b> · ${gS}</span>${g.configured()?`<button type="button" class="btn small" data-act="g-connect">${g.connected()?'Reconectar':'Conectar'}</button>`:''}</div>

@@ -327,8 +327,8 @@ const python = spawnSync('python3', ['-'], {
 import importlib.util, os, tempfile
 from pathlib import Path
 root = os.getcwd()
-forbidden = os.path.realpath(os.path.expanduser('~/Compasso'))
-spec = importlib.util.spec_from_file_location('compasso_server', os.path.join(root, 'server', 'compasso.py'))
+forbidden = tuple(os.path.realpath(os.path.expanduser(p)) for p in ('~/Compasso', '~/Orbit'))
+spec = importlib.util.spec_from_file_location('orbit_server', os.path.join(root, 'server', 'orbit.py'))
 mod = importlib.util.module_from_spec(spec)
 spec.loader.exec_module(mod)
 logs, calls = [], []
@@ -350,7 +350,7 @@ mod.http_json = http
 
 def make(rows=True):
     folder = tempfile.mkdtemp(prefix='compasso-delete-test-')
-    assert not os.path.realpath(folder).startswith(forbidden)
+    assert not any(os.path.realpath(folder).startswith(path) for path in forbidden)
     app = mod.App(folder, 9)
     if rows:
         app.store.write([('tasks', 't1', {'title': 'Uma'})])
@@ -360,6 +360,8 @@ def make(rows=True):
         app.backups.folder.mkdir(parents=True, exist_ok=True)
         (app.backups.folder / 'compasso-backup-2026-12-08.json').write_text('{"collections":{}}', encoding='utf-8')
         (app.backups.folder / 'compasso-backup-2026-12-08.json.tmp').write_text('tmp', encoding='utf-8')
+        (app.backups.folder / 'orbit-backup-2026-12-09.json').write_text('{"collections":{}}', encoding='utf-8')
+        (app.backups.folder / 'orbit-backup-2026-12-09.json.tmp').write_text('tmp', encoding='utf-8')
         (app.backups.folder / 'notas.txt').write_text('fica', encoding='utf-8')
     return app
 
@@ -387,6 +389,8 @@ assert app.store.get('strava_calories') is None
 assert app.store.path.exists()
 assert not (app.backups.folder / 'compasso-backup-2026-12-08.json').exists()
 assert not (app.backups.folder / 'compasso-backup-2026-12-08.json.tmp').exists()
+assert not (app.backups.folder / 'orbit-backup-2026-12-09.json').exists()
+assert not (app.backups.folder / 'orbit-backup-2026-12-09.json.tmp').exists()
 assert (app.backups.folder / 'notas.txt').read_text(encoding='utf-8') == 'fica'
 joined = ' '.join(' '.join(map(str, row)) for row in logs)
 assert 'ya29.google-access-token' not in joined

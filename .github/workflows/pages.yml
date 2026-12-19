@@ -27,7 +27,7 @@ jobs:
           node-version: '22'
       - run: node scripts/verify-ux.mjs
       - name: Validar servidor local sem iniciar ou acessar dados
-        run: python3 -c "import ast,pathlib; ast.parse(pathlib.Path('server/compasso.py').read_text(encoding='utf-8-sig'))"
+        run: python3 -c "import ast,pathlib; ast.parse(pathlib.Path('server/orbit.py').read_text(encoding='utf-8-sig')); ast.parse(pathlib.Path('server/compasso.py').read_text(encoding='utf-8-sig'))"
       - name: Validar pacote web
         run: node scripts/verify-pages.mjs
       - name: Validar intervalos de datas
@@ -38,6 +38,8 @@ jobs:
         run: node scripts/verify-health-sync.mjs
       - name: Validar exclusão de conta
         run: node scripts/verify-account-delete.mjs
+      - name: Validar backup e modo local Orbit
+        run: node scripts/verify-orbit-local.mjs
       - name: Validar trilha de início
         run: node scripts/verify-inicio.mjs
 

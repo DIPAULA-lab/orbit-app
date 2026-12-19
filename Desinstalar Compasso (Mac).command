@@ -1,6 +1,5 @@
 #!/bin/bash
-# Dois cliques para desligar e remover o Compasso deste Mac. Os dados (~/Compasso/dados) continuam guardados.
+# Atalho antigo. Use Desinstalar Orbit (Mac).command.
 cd "$(dirname "$0")" || exit 1
-bash scripts/compasso-mac.sh desinstalar
-echo
-read -n 1 -s -r -p "Pressione qualquer tecla para fechar esta janela."
+echo "Aviso: este desinstalador agora se chama Desinstalar Orbit (Mac).command."
+bash "Desinstalar Orbit (Mac).command"
