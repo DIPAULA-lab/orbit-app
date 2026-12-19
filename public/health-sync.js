@@ -44,9 +44,10 @@
     'megaphone-off': '<path d="M11.636 6A13 13 0 0 0 19.4 3.2 1 1 0 0 1 21 4v11.344"/><path d="M14.378 14.357A13 13 0 0 0 11 14H5a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h1"/><path d="m2 2 20 20"/><path d="M6 14a12 12 0 0 0 2.4 7.2 2 2 0 0 0 3.2-2.4A8 8 0 0 1 10 14"/><path d="M8 8v6"/>',
     'toggle-right': '<circle cx="15" cy="12" r="3"/><rect width="20" height="14" x="2" y="5" rx="7"/>'
   };
-  const LEDGER_KEY = 'compasso:health-ledger';
+  const LEDGER_KEY = 'orbit:health-ledger';
+  const LEGACY_LEDGER_KEY = 'compasso:health-ledger';
   const LEDGER_DOC = 'meta/health_ledger';
-  const LINK_KEY = 'compasso:health-link';
+  const LINK_KEY = 'orbit:health-link';
   const FIVE_MIN = 5 * 60 * 1000;
   const WINDOW_HISTORY = 90;
   const WINDOW_CAP = 30;
@@ -439,7 +440,20 @@
     return id ? LEDGER_KEY + ':' + id : LEDGER_KEY;
   }
   function isLedgerStorageKey(key) {
-    return key === LEDGER_KEY || (typeof key === 'string' && key.indexOf(LEDGER_KEY + ':') === 0);
+    return key === LEDGER_KEY || key === LEGACY_LEDGER_KEY
+      || (typeof key === 'string' && (key.indexOf(LEDGER_KEY + ':') === 0 || key.indexOf(LEGACY_LEDGER_KEY + ':') === 0));
+  }
+  function migrateOwnLedger(userId) {
+    const s = storage();
+    if (!s || !userId) return;
+    const next = LEDGER_KEY + ':' + userId;
+    const prev = LEGACY_LEDGER_KEY + ':' + userId;
+    try {
+      if (s.getItem(next) != null) return;
+      const value = s.getItem(prev);
+      if (value == null) return;
+      s.setItem(next, value);
+    } catch (e) {}
   }
   function eachStorageKey(s, fn) {
     if (!s || typeof s.length !== 'number' || typeof s.key !== 'function') return;
@@ -454,8 +468,9 @@
     const s = storage();
     if (!s || !userId) return;
     const keep = ledgerStorageKey(userId);
+    const keepLegacy = LEGACY_LEDGER_KEY + ':' + userId;
     eachStorageKey(s, function (key) {
-      if (isLedgerStorageKey(key) && key !== keep) {
+      if (isLedgerStorageKey(key) && key !== keep && key !== keepLegacy) {
         try { s.removeItem(key); } catch (e) {}
       }
     });
@@ -471,6 +486,7 @@
   }
   function loadLedger() {
     const id = currentUserId();
+    if (id) migrateOwnLedger(id);
     if (id) forgetForeignLedger(id);
     const key = ledgerStorageKey(id);
     let v = loadJson(key, function () { return {suppressed: {}}; });
@@ -546,7 +562,18 @@
     } catch (e) { state.watching = false; return false; }
     return true;
   }
-  function loadLink() { return Object.assign(defaultLink(), loadJson(LINK_KEY, defaultLink)); }
+  function loadLink() {
+    const s = storage();
+    if (s) {
+      try {
+        if (s.getItem(LINK_KEY) == null) {
+          const legacy = s.getItem('compasso:health-link');
+          if (legacy != null) s.setItem(LINK_KEY, legacy);
+        }
+      } catch (e) {}
+    }
+    return Object.assign(defaultLink(), loadJson(LINK_KEY, defaultLink));
+  }
   function saveLink(link) { saveJson(LINK_KEY, link); }
   function currentWorkouts() {
     return typeof S !== 'undefined' && S && Array.isArray(S.workouts) ? S.workouts : [];

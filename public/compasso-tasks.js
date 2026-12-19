@@ -169,6 +169,6 @@ document.addEventListener('input',e=>{if(e.target.id==='f-due')formWhenSync()});
 const taskModalBase=taskModal;
 taskModal=(...a)=>{taskModalBase(...a);formWhenSync()};
 
-A['task-fold']=d=>{const f=UI.taskFold;f.has(d.s)?f.delete(d.s):f.add(d.s);try{localStorage.setItem('compasso:tarefas:recolhidas',JSON.stringify([...f]))}catch{};render()};
-A['task-group']=d=>{UI.taskGroup=d.g;try{localStorage.setItem('compasso:taskgroup',d.g)}catch{};quietRender()};
-try{UI.taskGroup=localStorage.getItem('compasso:taskgroup')||'cat'}catch{UI.taskGroup='cat'}
+A['task-fold']=d=>{const f=UI.taskFold;f.has(d.s)?f.delete(d.s):f.add(d.s);try{localStorage.setItem('orbit:tarefas:recolhidas',JSON.stringify([...f]))}catch{};render()};
+A['task-group']=d=>{UI.taskGroup=d.g;try{localStorage.setItem('orbit:taskgroup',d.g)}catch{};quietRender()};
+try{UI.taskGroup=localStorage.getItem('orbit:taskgroup')||'cat'}catch{UI.taskGroup='cat'}

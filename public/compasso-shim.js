@@ -29,15 +29,17 @@
     stravaEndpoint: '/api/strava',
   }, window.COMPASSO_CONFIG || {});
 
-  const LS = { data: 'compasso:data:v1', gtok: 'compasso:google-token', gok: 'compasso:google-consented', skey: 'compasso:strava-key' };
+  try { if (window.ORBIT_STORAGE && typeof window.ORBIT_STORAGE.migrateFixed === 'function') window.ORBIT_STORAGE.migrateFixed(); } catch (e) {}
+  const LS = { data: 'orbit:data:v1', gtok: 'orbit:google-token', gok: 'orbit:google-consented', skey: 'orbit:strava-key' };
   const lsGet = (k, f = null) => { try { const v = localStorage.getItem(k); return v == null ? f : JSON.parse(v); } catch { return f; } };
-  const lsSet = (k, v) => { try { v == null ? localStorage.removeItem(k) : localStorage.setItem(k, JSON.stringify(v)); return true; } catch { return false; } };
+  const lsSet = (k, v) => { try { if (v == null) { localStorage.removeItem(k); if (typeof k === 'string' && k.indexOf('orbit:') === 0) localStorage.removeItem('compasso:' + k.slice(6)); } else localStorage.setItem(k, JSON.stringify(v)); return true; } catch { return false; } };
   function clearHealthLedgerCache() {
     try {
       const drop = [];
       for (let i = 0; i < localStorage.length; i++) {
         const key = localStorage.key(i);
-        if (key === 'compasso:health-ledger' || (key && key.indexOf('compasso:health-ledger:') === 0)) drop.push(key);
+        if (key === 'compasso:health-ledger' || key === 'orbit:health-ledger'
+          || (key && (key.indexOf('compasso:health-ledger:') === 0 || key.indexOf('orbit:health-ledger:') === 0))) drop.push(key);
       }
       for (let i = 0; i < drop.length; i++) localStorage.removeItem(drop[i]);
     } catch (e) {}
@@ -89,13 +91,20 @@
   };
 
   const Installation = {
-    cookie: '__Host-compasso-install',
+    cookie: '__Host-orbit-install',
+    legacyCookie: '__Host-compasso-install',
     standalone: () => !!navigator.standalone || matchMedia('(display-mode: standalone)').matches,
-    read() {
-      const entry=document.cookie.split('; ').find(s=>s.startsWith(this.cookie+'='));
-      try{return entry?decodeURIComponent(entry.slice(this.cookie.length+1)):'';}catch{return '';}
+    readName(name) {
+      const entry=document.cookie.split('; ').find(s=>s.startsWith(name+'='));
+      try{return entry?decodeURIComponent(entry.slice(name.length+1)):'';}catch{return '';}
     },
-    clear() {document.cookie=this.cookie+'=; Path=/; Max-Age=0; Secure; SameSite=Strict';},
+    read() {
+      return this.readName(this.cookie) || this.readName(this.legacyCookie);
+    },
+    clear() {
+      document.cookie=this.cookie+'=; Path=/; Max-Age=0; Secure; SameSite=Strict';
+      document.cookie=this.legacyCookie+'=; Path=/; Max-Age=0; Secure; SameSite=Strict';
+    },
     async request(path,data,authenticated=false) {
       const headers={apikey:CFG.supabasePublishableKey||CFG.supabaseAnonKey,'Content-Type':'application/json'};
       if(authenticated) {
@@ -144,6 +153,7 @@
       const { data: { user }, error: userError } = await this.sb.auth.getUser();
       if (userError || !user || user.id !== session.user.id) throw fail('not_authenticated', 'Sua sessão expirou. Recarregue a página para entrar novamente.');
       this.session = session;
+      try { if (window.ORBIT_STORAGE && typeof window.ORBIT_STORAGE.migrateLedger === 'function') window.ORBIT_STORAGE.migrateLedger(session.user.id); } catch (e) {}
       this.sb.auth.onAuthStateChange((event, next) => {
         if (this.wiping) return;
         if (event === 'SIGNED_OUT' || (next && next.user.id !== this.session.user.id)) {
@@ -649,7 +659,7 @@
   }
   function inicioOverlay(sb) {
     return new Promise(resolve => {
-      let feito = false; try { feito = localStorage.getItem('compasso:inicio:feito') === '1'; } catch {}
+      let feito = false; try { feito = localStorage.getItem('orbit:inicio:feito') === '1'; } catch {}
       const f = document.createElement('iframe');
       f.src = 'inicio.html' + (feito ? '?etapa=conta' : ''); f.title = 'Início do Orbit';
       f.setAttribute('style', 'position:fixed;inset:0;width:100%;height:100%;border:0;z-index:100;background:#fff');
@@ -662,7 +672,7 @@
       window.visualViewport && visualViewport.addEventListener('resize', settle);
       let finished = false;
       const close = () => {
-        try { localStorage.removeItem('compasso:inicio:codigo'); } catch {}
+        try { localStorage.removeItem('orbit:inicio:codigo'); localStorage.removeItem('compasso:inicio:codigo'); } catch {}
         finished = true; removeEventListener('message', onMessage); listener.data.subscription.unsubscribe(); f.remove();
         if (vp) vp.content = vp0; window.visualViewport && visualViewport.removeEventListener('resize', settle); scrollTo(0, 0);
       };
@@ -675,7 +685,7 @@
           try {
             const { data, error } = await sb.auth.verifyOtp({ email: String(e.data.email || '').trim().slice(0, 254), token: String(e.data.code || ''), type: 'email' });
             if (error || !data.session) return reply(e.data.id, { ok: false, message: 'Código incorreto ou expirado.\nConfira o e-mail mais recente.' });
-            try { localStorage.removeItem('compasso:inicio:codigo'); } catch {}
+            try { localStorage.removeItem('orbit:inicio:codigo'); localStorage.removeItem('compasso:inicio:codigo'); } catch {}
             reply(e.data.id, { ok: true });
           } catch { reply(e.data.id, { ok: false, message: 'Sem conexão. Confira sua internet\ne tente de novo.' }); }
           return;

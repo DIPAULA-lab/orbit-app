@@ -1,4 +1,4 @@
-<!doctype html><html lang="pt-BR"><head><meta charset=utf8><title>Orbit</title><script>/* tema escolhido em Ajustes (padrão: claro) */try{var t=localStorage.getItem("compasso:theme")||"light";if(t!=="auto")document.documentElement.dataset.theme=t}catch(e){document.documentElement.dataset.theme="light"}</script><meta name="theme-color" content="#FFFFFF" media="(prefers-color-scheme: light)"><meta name="theme-color" content="#000000" media="(prefers-color-scheme: dark)"><link rel="manifest" href="manifest.webmanifest"><link rel="icon" href="favicon.svg" type="image/svg+xml"><link rel="icon" href="favicon-32.png" sizes="32x32" type="image/png"><link rel="icon" href="favicon-16.png" sizes="16x16" type="image/png"><link rel="apple-touch-icon" href="apple-touch-icon.png"><meta name="apple-mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-status-bar-style" content="default"><meta name="apple-mobile-web-app-title" content="Orbit"><meta name="application-name" content="Orbit"><meta property="og:title" content="Orbit"><meta property="og:site_name" content="Orbit"><meta property="og:description" content="Hábitos, metas, tarefas, agenda e treinos num só lugar."><meta name="twitter:title" content="Orbit"><meta name="twitter:description" content="Hábitos, metas, tarefas, agenda e treinos num só lugar."><meta name=viewport content="width=device-width,initial-scale=1,viewport-fit=cover"><style>:root{color-scheme:light;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}html{scroll-padding-top:env(safe-area-inset-top,0px);overflow-anchor:none}body{overflow-anchor:none}body{margin:0;padding:0;font:14px -apple-system,BlinkMacSystemFont,sans-serif;background:#faf9f5;color:#141413}img{max-width:100%}[hidden]:not([hidden=until-found i]){display:none!important}</style></head><body>
+<!doctype html><html lang="pt-BR"><head><meta charset=utf8><title>Orbit</title><script src="orbit-migrate.js"></script><script>/* tema escolhido em Ajustes (padrão: claro) */try{var t=localStorage.getItem("orbit:theme")||"light";if(t!=="auto")document.documentElement.dataset.theme=t}catch(e){document.documentElement.dataset.theme="light"}</script><meta name="theme-color" content="#FFFFFF" media="(prefers-color-scheme: light)"><meta name="theme-color" content="#000000" media="(prefers-color-scheme: dark)"><link rel="manifest" href="manifest.webmanifest"><link rel="icon" href="favicon.svg" type="image/svg+xml"><link rel="icon" href="favicon-32.png" sizes="32x32" type="image/png"><link rel="icon" href="favicon-16.png" sizes="16x16" type="image/png"><link rel="apple-touch-icon" href="apple-touch-icon.png"><meta name="apple-mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-status-bar-style" content="default"><meta name="apple-mobile-web-app-title" content="Orbit"><meta name="application-name" content="Orbit"><meta property="og:title" content="Orbit"><meta property="og:site_name" content="Orbit"><meta property="og:description" content="Hábitos, metas, tarefas, agenda e treinos num só lugar."><meta name="twitter:title" content="Orbit"><meta name="twitter:description" content="Hábitos, metas, tarefas, agenda e treinos num só lugar."><meta name=viewport content="width=device-width,initial-scale=1,viewport-fit=cover"><style>:root{color-scheme:light;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}html{scroll-padding-top:env(safe-area-inset-top,0px);overflow-anchor:none}body{overflow-anchor:none}body{margin:0;padding:0;font:14px -apple-system,BlinkMacSystemFont,sans-serif;background:#faf9f5;color:#141413}img{max-width:100%}[hidden]:not([hidden=until-found i]){display:none!important}</style></head><body>
 <style>
 /* Tokens · design 2026 (Figma "compass"): branco, cartões com sombra suave, Helvetica Neue do sistema em tudo, inclusive no logo */
 /* Fallback com as métricas da Helvetica Neue, só com fontes locais (Android não tem Helvetica Neue nem Arial).
@@ -1111,7 +1111,7 @@ const strip=o=>{const {id,...r}=o;return r};
 const INICIO_COR={fin:'verde',saude:'azul',vida:'carmesim',trab:'ambar',casa:'vermelho',estudo:'laranja',lazer:'violeta'};
 const INICIO_ICONE={fin:'wallet',saude:'heart-pulse',vida:'user',trab:'briefcase',casa:'house',estudo:'book',lazer:'football'};
 function applyInicio(){
-  let p=null;try{p=JSON.parse(localStorage.getItem('compasso:inicio:escolhas')||'null');localStorage.removeItem('compasso:inicio:escolhas')}catch{}
+  let p=null;try{p=JSON.parse(localStorage.getItem('orbit:inicio:escolhas')||'null');localStorage.removeItem('orbit:inicio:escolhas');localStorage.removeItem('compasso:inicio:escolhas')}catch{}
   if(!p||S.habits.length)return;
   const areas=Array.isArray(p.areas)?p.areas:[],habitos=Array.isArray(p.habitos)?p.habitos:[];
   if(!habitos.length&&!areas.length)return;
@@ -1394,7 +1394,7 @@ function rhythm(){
   }).filter(Boolean).sort((a,b)=>b.n-a.n);
   return {N,avg:ws.length/N,types};
 }
-const rhyHidden=()=>{try{return JSON.parse(localStorage.getItem('compasso:rhythm-hide')||'[]')}catch{return []}};
+const rhyHidden=()=>{try{return JSON.parse(localStorage.getItem('orbit:rhythm-hide')||'[]')}catch{return []}};
 function rhythmBlock(){
   const r=rhythm(),hid=rhyHidden(),tg=weekTarget(),sug=clamp(Math.round(r.avg),1,14);
   const dl=a=>a.map(i=>DOW[i]).join(', ').replace(/, ([^,]*)$/,' e $1');
@@ -1739,7 +1739,7 @@ function vHabitos(){
 /* ---- Tarefas ---- */
 // "Mais tarde" e "Sem data" começam recolhidas; abrir ou fechar fica lembrado neste aparelho
 const TASK_FOLD=new Set(['later','none']);
-UI.taskFold=(()=>{try{const v=JSON.parse(localStorage.getItem('compasso:tarefas:recolhidas')||'null');if(Array.isArray(v))return new Set(v.filter(k=>TASK_FOLD.has(k)))}catch{}return new Set(TASK_FOLD)})();
+UI.taskFold=(()=>{try{const v=JSON.parse(localStorage.getItem('orbit:tarefas:recolhidas')||'null');if(Array.isArray(v))return new Set(v.filter(k=>TASK_FOLD.has(k)))}catch{}return new Set(TASK_FOLD)})();
 function taskSec(k,l,items,act,showCategory){
   if(!items.length)return '';
   const fold=TASK_FOLD.has(k),open=!fold||!UI.taskFold.has(k),n=`<span class="mono">${items.length}</span>`;
@@ -2410,7 +2410,7 @@ const A={
   'plan-seed':d=>planModal(null,null,{type:d.type,days:d.days?d.days.split(',').map(Number):[],durMin:+d.dur||'',km:+d.km||''}),
   'w-target':d=>{const old=weekTarget();putMeta('settings',{...S.settings,workoutTarget:+d.v});toast(`Meta: ${d.v} treinos por semana`,{label:'Desfazer',fn:()=>putMeta('settings',{...S.settings,workoutTarget:old})})},
   'st-per':d=>{UI.stPer=d.v;quietRender()},'st-type':d=>{UI.stType=d.v;quietRender()},'ex-pick':d=>{UI.exSel=d.v;quietRender()},
-  'rhy-hide':d=>{try{localStorage.setItem('compasso:rhythm-hide',JSON.stringify([...rhyHidden(),d.id].slice(-40)))}catch{}quietRender()},'pw-nav':d=>{UI.progOff=+d.d===0?0:(UI.progOff||0)+(+d.d);quietRender()},'plan-edit':d=>planModal((S.plans||[]).find(x=>x.id===d.id)),'plan-del':d=>delUndo('plans',d.id,'Treino recorrente excluído'),
+  'rhy-hide':d=>{try{localStorage.setItem('orbit:rhythm-hide',JSON.stringify([...rhyHidden(),d.id].slice(-40)))}catch{}quietRender()},'pw-nav':d=>{UI.progOff=+d.d===0?0:(UI.progOff||0)+(+d.d);quietRender()},'plan-edit':d=>planModal((S.plans||[]).find(x=>x.id===d.id)),'plan-del':d=>delUndo('plans',d.id,'Treino recorrente excluído'),
   'plan-log':d=>planLog((S.plans||[]).find(x=>x.id===d.id),d.k),
   'g-connect':()=>{const L=window.CompassoLocal;if(!L)return;L.google.connect().then(()=>{toast('Google Calendar conectado');if($('#sheet form[data-form="settings"]')){readCatDraft();renderSettings()}}).catch(e=>toast(e.message||'Não foi possível conectar ao Google'))},
   'lc-export':()=>{window.CompassoLocal&&window.CompassoLocal.download()},
@@ -2536,7 +2536,7 @@ const VIEW_ALIAS={habitos:['stats','prSub','habitos'],treinos:['stats','prSub','
 /* ============ tema ============ */
 const THEMES=[['light','Claro'],['dark','Escuro'],['auto','Automático']];
 // Ajustes › Aparência grava light|dark|auto; sem escolha, claro
-function getTheme(){try{const t=localStorage.getItem('compasso:theme');return THEMES.some(x=>x[0]===t)?t:'light'}catch{return 'light'}}
+function getTheme(){try{const t=localStorage.getItem('orbit:theme');return THEMES.some(x=>x[0]===t)?t:'light'}catch{return 'light'}}
 const isDark=()=>{const t=getTheme();return t==='dark'||(t==='auto'&&matchMedia('(prefers-color-scheme: dark)').matches)};
 // cabeçalho: lua (com estrela, como no Figma) no claro, sol no escuro
 const SUN=ic('sun');
@@ -2544,7 +2544,7 @@ const MOON=ic('moon-star');
 // no automático, a cor da barra do sistema acompanha a troca de tema do aparelho
 try{matchMedia('(prefers-color-scheme: dark)').addEventListener('change',()=>{if(getTheme()==='auto')applyTheme('auto')})}catch{}
 function applyTheme(t){
-  try{localStorage.setItem('compasso:theme',t)}catch{}
+  try{localStorage.setItem('orbit:theme',t)}catch{}
   const r=document.documentElement;if(t==='auto')delete r.dataset.theme;else r.dataset.theme=t;
   const dark=isDark();
   document.querySelectorAll('meta[name="theme-color"]').forEach(m=>m.content=dark?'#000000':'#FFFFFF');

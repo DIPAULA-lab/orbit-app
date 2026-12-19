@@ -1,9 +1,9 @@
 /* Confete do dia: quando a pessoa conclui o último item do plano de hoje.
-   Uma vez por dia (compasso:celebrated), só por ação da pessoa; nunca ao abrir, recarregar, sincronizar,
+   Uma vez por dia (orbit:celebrated), só por ação da pessoa; nunca ao abrir, recarregar, sincronizar,
    ver outro dia ou remarcar. Começa depois do risco (celebrateDelay = strike) e dura celebrate ms.
    Uma única canvas fixa, sem eventos e fora da árvore de acessibilidade; removida ao terminar.
    Movimento reduzido: nenhuma partícula; o resumo aparece com fade e o anúncio acontece igual. */
-const CELEBRATED='compasso:celebrated';
+const CELEBRATED='orbit:celebrated';
 let compassoConfettiRun=null,compassoCelebrateFade=false;
 // a mesma condição do plano do dia (dayPlanner): nada pendente nem atrasado, nenhum hábito a marcar e algo feito
 function compassoDayComplete(){

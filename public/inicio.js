@@ -1080,8 +1080,8 @@ $('#skip-areas').addEventListener('click',()=>{
    Na prévia nada é enviado. No app, o pedido do link vai para a página do Compasso (que fala com o
    Supabase). As escolhas ficam guardadas neste aparelho e viram categorias e hábitos depois do login,
    só se a conta ainda não tiver hábitos. */
-const KEEP='compasso:inicio:escolhas',DONE='compasso:inicio:feito';
-const store=(k,v)=>{try{v==null?localStorage.removeItem(k):localStorage.setItem(k,v)}catch{}};
+const KEEP='orbit:inicio:escolhas',DONE='orbit:inicio:feito';
+const store=(k,v)=>{try{if(v==null){localStorage.removeItem(k);if(typeof k==='string'&&k.indexOf('orbit:')===0)localStorage.removeItem('compasso:'+k.slice(6))}else localStorage.setItem(k,v)}catch{}};
 const escolhas=()=>({v:2,areas:orderedSel().map(a=>({nome:a.name,cor:palOf(a).area,icone:palOf(a).icon,pal:a.pal})),
   habitos:chosen().map(h=>{const a=areaOf(h.area);return{nome:h.name,area:a.name,pal:a.pal,cor:palOf(a).area,icone:palOf(a).icon,freq:h.freq,
   dias:[...h.days].sort((x,y)=>x-y),diasMes:[...h.mdays].sort((x,y)=>x-y),meses:[...h.months].sort((x,y)=>x-y),horario:h.time,lembrete:!!h.remind}})});
@@ -1089,7 +1089,7 @@ const ask=msg=>new Promise(res=>{const id=uid('r');
   const on=e=>{if(e.origin!==location.origin||e.source!==parent||!e.data||e.data.id!==id)return;removeEventListener('message',on);res(e.data)};
   addEventListener('message',on);parent.postMessage({...msg,id},location.origin)});
 const say=t=>{const sub=$('#acc-sub');sub.innerHTML=t;fadeIn(sub)};
-const PEND='compasso:inicio:codigo',SUB0=$('#acc-sub').innerHTML;
+const PEND='orbit:inicio:codigo',SUB0=$('#acc-sub').innerHTML;
 let cool=0,espera=0,step='mail',busy=false;
 const request=msg=>APP?ask(msg):new Promise(res=>setTimeout(()=>res(msg.type==='compasso-inicio:verificar'&&msg.code==='000000'
   ?{ok:false,message:'Código incorreto ou expirado.\nConfira o e-mail mais recente.'}:{ok:true}),500));
