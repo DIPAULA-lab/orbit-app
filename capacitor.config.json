@@ -1,5 +1,10 @@
 {
   "appId": "com.dipaula.orbit",
   "appName": "Orbit",
-  "webDir": "public"
+  "webDir": "public",
+  "plugins": {
+    "SplashScreen": {
+      "backgroundColor": "#FFFFFF"
+    }
+  }
 }
